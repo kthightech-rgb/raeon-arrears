@@ -501,6 +501,7 @@ function loadData(d, srcName) {
   S.trend = S.trend.filter(x => x.checked !== t.checked).concat([t]).sort((a, b) => a.checked < b.checked ? -1 : 1);
   saveS(); loadRule(); renderAll();
 }
+function otherBrowser() { const b = (navigator.userAgentData && navigator.userAgentData.brands || []).map(x => x.brand).join(' '); return /Microsoft Edge/.test(b) || /Edg\//.test(navigator.userAgent) ? '엣지(Edge)' : /Google Chrome/.test(b) ? '크롬(Chrome)' : /Whale/.test(navigator.userAgent) ? '웨일' : ''; }
 function loadBadge() {
   const st = document.querySelector('nav.stepper .st[data-step="2"] small'); const d = S.data;
   const when = S.loadedAt ? new Date(S.loadedAt) : null, ts = when ? `${when.getMonth() + 1}.${when.getDate()}. ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}` : (d && d.checked) || '';
@@ -508,7 +509,8 @@ function loadBadge() {
   const box = $('loadState'); if (!box) return;
   box.className = 'loadstate ' + (d ? 'done' : 'wait');
   box.innerHTML = d ? `<div class="ic">✅</div><div><b>불러오기 완료</b> · ${esc(ts)}<br><span>기준일 ${esc(d.checked || '-')} · 체납 ${new Set(d.rows.map(r => r.target)).size}세대 · 아래 검산 결과를 확인하고 <b>[다음 → 미납현황]</b>을 누르세요</span></div>`
-    : `<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>Aside에게 시킨 뒤 Aside가 "완료"라고 했는데도 이대로라면: 이 앱을 <b>Aside 브라우저</b>에서 열었는지 확인하세요. 크롬·엣지나 바탕화면에 설치한 앱 창으로 열면 자료가 들어오지 않습니다.</span></div>`;
+    : (otherBrowser() ? `<div class="ic">⚠️</div><div><b>지금 ${otherBrowser()}에서 열려 있습니다</b><br><span>XpERP 자료는 <b>Aside 브라우저</b>에서 연 이 앱으로만 들어옵니다. Aside 주소창에 <b>kthightech-rgb.github.io/raeon-arrears</b> 를 열어 쓰세요 (래온 허브에서 「관리비 체납관리 도우미」를 눌러도 됩니다).</span></div>`
+    : `<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>위 순서대로 Aside에게 시키면, 완료되는 순간 이 칸이 초록색 ✅로 바뀝니다.</span></div>`);
 }
 function showCheck() {
   loadBadge();
