@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관리비 체납관리 도우미 래온</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cfb@1.2.2/dist/cfb.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako_inflate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<style>
+
+  :root { --bg:#f2f5f9; --card:#fff; --line:#dfe5ee; --text:#1d2329; --sub:#5b6b7f; --pri:#1d4e89; --navy:#13294b; --ok:#1e8e3e; --warn:#b26a00; --err:#c62828; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; background:var(--bg); color:var(--text); font-size:16px; line-height:1.6; }
+  header.top { background:linear-gradient(120deg,#13294b 0%,#1d4e89 100%); color:#fff; padding:18px 28px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header.top h1 { margin:0; font-size:24px; letter-spacing:-.3px; }
+  header.top p { margin:4px 0 0; font-size:14px; opacity:.85; }
+  #lawBar { font-size:13px; margin-top:6px; display:flex; gap:6px; flex-wrap:wrap; }
+  #lawBar span { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); padding:2px 9px; border-radius:10px; }
+  #lawBar span.warn { background:#ffe2a8; color:#5a3a00; border-color:#ffe2a8; font-weight:700; }
+  #fsCtl { margin-left:auto; display:flex; gap:4px; align-items:center; font-size:13px; color:#cfe0f5; }
+  #fsCtl button { background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.25); padding:5px 10px; font-size:13px; }
+  #fsCtl button.pri { background:#fff; color:var(--navy); border-color:#fff; }
+  nav.stepper { background:#fff; border-bottom:1px solid var(--line); box-shadow:0 2px 6px rgba(19,41,75,.05); position:sticky; top:0; z-index:20; }
+  nav.stepper .wrap { max-width:1280px; margin:0 auto; display:grid; grid-template-columns:repeat(7,1fr); padding:10px 16px; gap:4px; }
+  nav.stepper .st { display:flex; align-items:center; gap:8px; cursor:pointer; padding:6px; border-radius:10px; }
+  nav.stepper .st:hover { background:#f3f7fc; }
+  nav.stepper .no { flex:none; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; background:#e9eef5; color:#7a8899; }
+  nav.stepper .lb b { display:block; font-size:14.5px; color:#33445a; line-height:1.3; }
+  nav.stepper .lb small { display:block; font-size:12px; color:#8a97a8; line-height:1.3; }
+  nav.stepper .st.on .no { background:var(--pri); color:#fff; box-shadow:0 0 0 3px #cfe0f5; }
+  nav.stepper .st.on .lb b { color:var(--pri); }
+  nav.stepper .st.done .no { background:var(--ok); color:#fff; }
+  nav.stepper .st.soon { opacity:.55; }
+  main { max-width:1280px; margin:0 auto; padding:22px 24px 80px; }
+  .step-hero { background:linear-gradient(120deg,#ffffff 0%,#eef4fb 100%); border:1px solid var(--line); border-radius:14px; padding:18px 26px; margin-bottom:18px; display:flex; align-items:center; gap:18px; }
+  .step-hero .big { font-size:30px; font-weight:800; color:var(--pri); }
+  .step-hero h2 { margin:0; font-size:22px; color:var(--navy); }
+  .step-hero p { margin:4px 0 0; color:var(--sub); font-size:15px; }
+  .card { background:var(--card); border-radius:14px; padding:22px 26px; margin-bottom:18px; box-shadow:0 1px 3px rgba(19,41,75,.06); border:1px solid var(--line); }
+  .card h2 { font-size:20px; color:var(--navy); display:flex; align-items:center; gap:10px; margin:0 0 10px; }
+  .card h2 .sn { flex:none; display:inline-flex; width:30px; height:30px; border-radius:8px; background:#e8f0fb; color:var(--pri); font-size:15px; align-items:center; justify-content:center; }
+  .card h3 { font-size:17px; margin:18px 0 8px; color:var(--navy); }
+  .notice { font-size:15px; color:var(--sub); margin:0 0 10px; }
+  .muted { color:var(--sub); }
+  .hidden { display:none !important; }
+  .badge { display:inline-block; padding:1px 9px; border-radius:10px; font-size:13px; font-weight:600; vertical-align:middle; }
+  .b-ok { background:#e6f4ea; color:var(--ok); } .b-warn { background:#fff4e0; color:var(--warn); } .b-err { background:#fdecea; color:var(--err); } .b-info { background:#e8f0fe; color:var(--pri); }
+  .b-src { background:#eef1f4; color:#5b6b7f; font-weight:500; font-size:12px; }
+  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid #c5ced8; background:#fff; cursor:pointer; }
+  button.pri { background:var(--pri); color:#fff; border-color:var(--pri); }
+  button.big { padding:11px 22px; font-size:16.5px; font-weight:700; }
+  button:disabled { opacity:.5; cursor:default; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  input[type=text], input[type=date], input[type=number], select, textarea { font:inherit; padding:7px 10px; border:1px solid #c5ced8; border-radius:7px; background:#fff; }
+  input::placeholder, textarea::placeholder { color:#a3adba; }
+  input.money { text-align:right; }
+  input.secret { -webkit-text-security:disc; }
+  .form { display:grid; grid-template-columns:220px 1fr; gap:10px 14px; align-items:center; }
+  .form > label { color:#33445a; font-weight:600; font-size:15px; }
+  .form > label small { display:block; font-weight:400; color:var(--sub); font-size:12.5px; }
+  input.fromk, select.fromk { background:#eef5ff; border-color:#9cc0ec; }
+  .grid2 .form { grid-template-columns:150px 1fr; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 34px; }
+  @media (max-width:900px){ .grid2 { grid-template-columns:1fr; } .form { grid-template-columns:1fr; } nav.stepper .wrap { grid-template-columns:repeat(4,1fr); } }
+  .coach { background:#f7fafd; border:1px solid #dbe6f3; border-radius:10px; padding:10px 14px; margin:10px 0; font-size:14.5px; color:#33445a; }
+  .coach b { color:var(--navy); }
+  .alert { border-radius:10px; padding:10px 14px; margin:10px 0; font-size:15px; }
+  .alert.warn { background:#fff7e6; border:1px solid #f3d08a; }
+  .alert.err { background:#fdecea; border:1px solid #f1b0ab; }
+  .alert.ok { background:#e9f6ec; border:1px solid #b6dfc0; }
+  .alert.info { background:#eef4fd; border:1px solid #c8daf5; }
+  .seg { display:inline-flex; border:1px solid #c5ced8; border-radius:9px; overflow:hidden; vertical-align:middle; }
+  .seg button { border:0; border-right:1px solid #c5ced8; border-radius:0; padding:6px 14px; }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--pri); color:#fff; }
+  .oneline { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:#f1f4f7; font-weight:600; white-space:nowrap; color:#33445a; }
+  td.law { font-size:13px; color:var(--sub); white-space:nowrap; }
+  .aptRow { padding:7px 8px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .aptRow:hover { background:#eaf2ff; }
+  #aptFindBox { border:1px solid var(--line); border-radius:10px; padding:10px; margin-top:8px; background:#fbfcfe; }
+  #aptResults { max-height:280px; overflow:auto; }
+  .stepnav { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 26px; background:#fff; border:1px solid var(--line); border-radius:14px; }
+  .stepnav .hint { color:var(--sub); font-size:14.5px; text-align:center; }
+  /* 입찰 유형 카드 */
+  .typeGroup { margin:6px 0 14px; }
+  .typeGroup .gl { font-weight:700; color:var(--navy); margin:0 0 6px; font-size:15px; }
+  .typeGroup .gl small { font-weight:400; color:var(--sub); }
+  .typeCards { display:flex; flex-wrap:wrap; gap:8px; }
+  .tc { border:1.5px solid #cdd7e3; border-radius:10px; padding:8px 14px; cursor:pointer; background:#fff; font-size:15px; min-width:120px; }
+  .tc small { display:block; color:var(--sub); font-size:12px; }
+  .tc:hover { border-color:var(--pri); background:#f5f9ff; }
+  .tc.on { border-color:var(--pri); background:var(--pri); color:#fff; }
+  .tc.on small { color:#dbe7f7; }
+  .judge td:first-child { width:200px; font-weight:600; color:#33445a; background:#fafbfd; }
+  .kpath { font-family:ui-monospace,Menlo,monospace; background:#eef1f4; padding:1px 7px; border-radius:6px; font-size:14px; }
+  .soonBox { text-align:center; padding:50px 20px; color:var(--sub); }
+  footer { text-align:center; color:#8a97a8; font-size:12.5px; padding:20px; }
+
+  /* ===== 반응형 (좁은 창·태블릿·휴대폰) ===== */
+  .card h2 { flex-wrap:wrap; }
+  .judge td:first-child { min-width:110px; }
+  @media (max-width:1100px) {
+    nav.stepper .wrap { display:flex; overflow-x:auto; gap:2px; padding:8px 10px; scrollbar-width:thin; }
+    nav.stepper .st { flex:none; padding:6px 10px; }
+    nav.stepper .lb small { display:none; }
+    nav.stepper .lb b { white-space:nowrap; }
+  }
+  @media (max-width:640px) {
+    header.top { padding:14px 16px; }
+    header.top h1 { font-size:20px; }
+    header.top p { font-size:13px; }
+    #fsCtl { margin-left:0; flex-wrap:wrap; }
+    nav.stepper .st:not(.on) .lb { display:none; }
+    nav.stepper .no { width:30px; height:30px; font-size:14px; }
+    main { padding:14px 10px 60px; }
+    .step-hero { padding:14px 16px; gap:10px; align-items:flex-start; }
+    .step-hero .big { font-size:22px; }
+    .step-hero h2 { font-size:19px; }
+    .card { padding:16px 14px; border-radius:12px; }
+    .card h2 { font-size:18px; }
+    .grid2 .form, .form { grid-template-columns:1fr; gap:4px 0; }
+    .form > label { margin-top:8px; }
+    .card table { display:block; overflow-x:auto; }
+    .judge td:first-child { width:auto; }
+    td.law { white-space:normal; }
+    .stepnav { flex-wrap:wrap; padding:12px 14px; }
+    .stepnav .hint { order:-1; width:100%; }
+    .stepnav button.big { flex:1; }
+    .tc { min-width:0; flex:1 1 40%; }
+  }
+
+  /* ===== v0.3 필수/선택·예시 버튼 ===== */
+  .req, .opt { display:inline-block; font-size:11.5px; font-weight:700; padding:0 7px; border-radius:9px; vertical-align:middle; line-height:18px; }
+  .req { background:#fdecea; color:#b3261e; border:1px solid #f3c2bd; }
+  .opt { background:#eef1f4; color:#5b6b7f; border:1px solid #d6dde6; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:2px 0 4px; }
+  button.chipb { padding:4px 11px; font-size:13.5px; border-radius:16px; background:#f4f6f9; border:1px solid #d3dbe5; color:#33445a; }
+  button.chipb:hover { border-color:var(--pri); color:var(--pri); }
+  button.chipb.on { background:#e3edfb; border-color:var(--pri); color:var(--pri); font-weight:700; }
+  .dim { opacity:.4; pointer-events:none; }
+  tr.docOff td { color:#9aa5b1; background:#fafbfc; text-decoration:line-through; }
+  tr.docOff td .muted { text-decoration:none; }
+  .limItem { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:8px 0; background:#fbfcfe; }
+  .limItem .lbody { margin:6px 0 0 26px; }
+  .limItem label.lt { cursor:pointer; }
+
+  table.sched tr.key td { background:#f3f8ff; }
+  table.sched td:nth-child(2) { white-space:nowrap; }
+  table.sched tr.due td:first-child { color:#b3261e; font-weight:600; }
+  input[type=time] { font:inherit; padding:6px 8px; border:1px solid #c5ced8; border-radius:7px; }
+
+  .docPrev { background:#fff; border:1px solid #cfd6df; box-shadow:0 2px 10px rgba(0,0,0,.06); padding:34px 44px; margin-top:12px; font-family:"Batang","바탕","AppleMyungjo","Noto Serif KR",serif; font-size:15px; color:#000; max-height:1100px; overflow:auto; }
+  .docPrev table.dtb td { border:1px solid #000; }
+  .badge { white-space:nowrap; }
+
+nav.stepper .wrap { grid-template-columns:repeat(7,1fr); }
+.prompt { background:#ffd84d; border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; margin:10px 0; }
+.prompt pre { margin:0; flex:1; white-space:pre-wrap; font-family:inherit; font-size:14.5px; color:#1d2329; max-height:220px; overflow:auto; }
+.prompt button { background:#1d2329; color:#fff; border:0; font-weight:700; flex:none; }
+.bmk { display:inline-block; background:#ffd84d; color:#1d2329 !important; font-weight:800; padding:9px 18px; border-radius:999px; border:2px dashed #b38f00; text-decoration:none; cursor:grab; font-size:16px; }
+.bar { height:20px; background:#e8f0fb; border-radius:6px; min-width:2px; }
+.bar i { display:block; height:100%; background:var(--pri); border-radius:6px; }
+.sumgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+.sumgrid > div { background:#f5f8fb; border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+.sumgrid small { color:var(--sub); font-size:14px; display:block; }
+.sumgrid b { display:block; font-size:22px; color:var(--navy); }
+.excerpt { border-left:3px solid var(--pri); background:#f7fafd; padding:8px 12px; margin:6px 0; font-size:14px; white-space:pre-wrap; max-height:160px; overflow:auto; }
+.excerpt mark { background:#fff2a8; }
+td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
+.big3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:10px 0; }
+.big3 > div { border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:#fafcff; }
+.big3 b.n { display:inline-flex; width:26px; height:26px; border-radius:50%; background:var(--pri); color:#fff; align-items:center; justify-content:center; margin-right:6px; }
+@media (max-width:900px){ .big3 { grid-template-columns:1fr; } }
+  .drop { border:2px dashed #9cb4d4; border-radius:14px; background:#f7fafd; padding:30px 20px; text-align:center; cursor:pointer; }
+  .drop:hover, .drop.over { background:#eaf2ff; border-color:var(--pri); }
+  .drop b { font-size:18px; color:var(--navy); }
+  .pill-aside { display:inline-block; margin-left:8px; padding:2px 10px; border-radius:999px; background:#fff4d6; border:1px solid #e0b84a; color:#7a5200; font-size:13.5px; font-weight:700; vertical-align:middle; }
+  details > summary { cursor:pointer; }
+  nav.stepper .st.side { margin-left:auto; border-left:2px solid var(--line); padding-left:16px; }
+  nav.stepper .st.side .no { background:#fff4d6; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>관리비 체납관리 도우미 래온 <span style="font-size:13px;font-weight:400;opacity:.75">v0.3</span><span style="font-size:12.5px;font-weight:400;opacity:.7;margin-left:4px">· 2026.12.21. 시험판</span></h1>
+    <p>XpERP 미납 불러오기(Aside) · 체납현황 · 조치 단계 · 소멸시효 경보 · 독촉장·내용증명·지급명령 · 모든 자료는 이 브라우저 안에만 저장됩니다 · 결과는 참고용이며 최종 확인 책임은 관리주체에 있습니다</p>
+    <div id="lawBar"><span>법령 확인: 연결 설정에서 OC를 넣으면 관련 법령 시행일을 자동 확인합니다</span></div>
+  </div>
+  <div id="fsCtl">글자 <button data-z="0.9">작게</button><button data-z="1">보통</button><button data-z="1.15">크게</button><button data-z="1.3">아주 크게</button></div>
+</header>
+
+<nav class="stepper"><div class="wrap">
+  <div class="st on" data-step="1"><span class="no">1</span><span class="lb"><b>단지·연결</b><small>기본정보 자동</small></span></div>
+  <div class="st" data-step="2"><span class="no">2</span><span class="lb"><b>불러오기</b><small>XpERP · 관리규약</small></span></div>
+  <div class="st" data-step="3"><span class="no">3</span><span class="lb"><b>미납현황·조치</b><small>시효 경보</small></span></div>
+  <div class="st" data-step="4"><span class="no">4</span><span class="lb"><b>문서·점검</b><small>HWPX·PDF</small></span></div>
+  <div class="st side" data-step="5"><span class="no">📒</span><span class="lb"><b>실행·이력</b><small>따로 보관 · 기록 관리</small></span></div>
+</div></nav>
+
+<main>
+<!-- ======================= STEP 1 ======================= -->
+<div id="step1">
+<div class="step-hero"><div class="big">01</div><div><h2>단지·연결 설정</h2><p>K-apt 단지코드만 넣으면 단지 개요(단지명·세대수·동수·연락처 등)를 자동으로 채웁니다. 체납률 계산과 독촉장·내용증명·지급명령의 발신 정보로 쓰입니다.</p></div></div>
+<section class="card">
+  <h2><span class="sn">0</span>연결 설정 <span class="muted" style="font-size:14px;font-weight:400">(소장님 본인 정보 · 이 브라우저에만 저장)</span></h2>
+  <p class="notice">다른 래온 앱(입찰공고·장기수선 도우미)에 넣어 둔 값이 있으면 자동으로 가져옵니다. 국가법령정보 OC는 법령 시행일·조문 확인에, 공공데이터포털 인증키는 K-apt 단지정보 자동 채우기에 씁니다. 비워 두면 직접 입력으로 진행할 수 있습니다.</p>
+  <div class="form">
+    <label>국가법령정보 OC<small>open.law.go.kr 아이디</small></label>
+    <div><input type="text" id="cfgOC" style="width:220px" placeholder="예: myid"> <a href="https://open.law.go.kr" target="_blank" rel="noopener">무료 신청</a></div>
+    <label>공공데이터포털 인증키<small>일반 인증키(Decoding)</small></label>
+    <div><input type="text" id="cfgKey" class="secret" autocomplete="off" spellcheck="false" style="width:min(420px,100%)" placeholder="data.go.kr 마이페이지의 일반 인증키"> <a href="https://www.data.go.kr" target="_blank" rel="noopener">data.go.kr</a></div>
+    <label>우리 단지<small>K-apt 단지코드</small></label>
+    <div><input type="text" id="cfgKapt" style="width:140px" placeholder="예: A12345678"> <button id="btnAptFind">단지 찾기</button> <span id="aptPicked" class="muted"></span>
+      <div id="aptFindBox" class="hidden"><input type="text" id="aptQ" style="width:min(360px,100%)" placeholder="단지명 또는 동네 이름 (예: 이매동 동신)"><div id="aptResults"></div></div></div>
+  </div>
+  <div class="btns"><button class="pri" id="btnCfgSave">저장</button><button id="btnCfgTest">연결 확인</button><span id="cfgMsg" class="muted"></span></div>
+  <div class="coach"><b>처음 쓰시나요?</b> ① OC: open.law.go.kr 회원가입 → OPEN API 신청(법령 체크) → 승인 후 아이디가 OC입니다. ② 인증키: data.go.kr에서 「국토교통부_공동주택 기본 정보제공 서비스」 활용신청 → 마이페이지 일반 인증키(Decoding) 복사. 승인까지 1~2시간 걸릴 수 있습니다.</div>
+</section>
+<section class="card">
+  <div class="oneline" style="margin-bottom:6px"><h2 style="margin:0"><span class="sn">1</span>단지 개요</h2><span style="margin-left:auto"></span><button class="pri" id="btnAptLoad">K-apt에서 자동 채우기</button></div>
+  <p class="notice"><span style="background:#eef5ff;border:1px solid #9cc0ec;border-radius:5px;padding:0 8px">파란 칸</span>은 K-apt에서 가져온 값입니다(고치면 흰 칸으로 바뀝니다). 모든 칸은 고칠 수 있습니다.</p>
+  <div id="aptLoadMsg"></div>
+  <div class="grid2">
+    <div class="form">
+      <label>단지명</label><div><input type="text" id="a_name" style="width:100%" placeholder="예: ○○아파트"></div>
+      <label>소재지(도로명)</label><div><input type="text" id="a_addr" style="width:100%" placeholder="예: 경기도 ○○시 ○○로 00"></div>
+      <label>세대수 / 동수</label><div class="oneline"><input type="text" id="a_hh" class="num" style="width:110px" placeholder="예: 460">세대 <input type="text" id="a_dong" class="num" style="width:80px" placeholder="예: 9">개동</div>
+      <label>관리방식 / 관리업체</label><div class="oneline"><input type="text" id="a_mgr" style="width:120px" placeholder="예: 위탁관리"><input type="text" id="a_mgrco" style="width:200px" placeholder="예: ○○관리(주)"></div>
+    </div>
+    <div class="form">
+      <label>관리사무소 연락처</label><div class="oneline"><input type="text" id="a_tel" style="width:150px" placeholder="예: 031-000-0000"> 팩스 <input type="text" id="a_fax" style="width:150px" placeholder="예: 031-000-0000"></div>
+      <label>관리사무소장</label><div><input type="text" id="a_boss" style="width:160px" placeholder="예: 홍길동"></div>
+      <label>입주자대표회의 회장</label><div><input type="text" id="a_chair" style="width:160px" placeholder="예: 김○○"></div>
+      <label>관리비 납부계좌<small>독촉장에 표시</small></label><div><input type="text" id="a_acct" style="width:100%" placeholder="예: ○○은행 000-000-000000 (예금주) 또는 '고지서 가상계좌'"></div>
+    </div>
+  </div>
+</section>
+<div class="stepnav"><span></span><span class="hint" id="s1hint">단지명·세대수가 채워지면 다음 단계로 갈 수 있습니다.</span><button class="pri big" id="go2">다음 → 불러오기</button></div>
+</div>
+
+<!-- ======================= STEP 2 ======================= -->
+<div id="step2" class="hidden">
+<div class="step-hero"><div class="big">02</div><div><h2>불러오기 · 관리규약</h2><p>Aside가 XpERP에서 미납 자료를 불러오고(2차 인증 번호만 직접 입력), 관리규약에서 납부기한·연체료·체납 조치 조항을 읽어 기준에 넣습니다.</p></div></div>
+
+<section class="card">
+  <h2><span class="sn">1</span>XpERP 미납 불러오기 <span class="pill-aside">Aside 필요</span></h2>
+  <div class="big3">
+    <div><b class="n">1</b><b>Aside AI에게 시키기</b><ol class="muted" style="margin:6px 0;padding-left:20px;line-height:1.7"><li>아래 <b>[문구 복사]</b> 누르기</li><li>Aside 화면 위쪽 <b>[Ask Aside]</b> 버튼 누르기<br><span style="font-size:13.5px">(또는 키보드 <b>Ctrl+E</b>) → 오른쪽에 AI 입력창이 열림</span></li><li>입력창에 붙여넣기(<b>Ctrl+V</b>) → <b>Enter</b></li></ol><button class="pri" id="btnAskCopy">📋 문구 복사: "우리 아파트 체납 불러와줘"</button></div>
+    <div><b class="n">2</b><b>2차 인증 번호만 넣기</b><p class="muted" style="margin:6px 0">XpERP 로그인과 조회는 Aside가 합니다. 카카오 알림톡으로 온 6자리만 넣어 주세요.</p></div>
+    <div><b class="n">3</b><b>자동으로 들어옴</b><p class="muted" style="margin:6px 0">이 화면에 바로 들어오고 미납집계표와 자동 검산합니다. 성명·주민번호·계좌는 가져오지 않습니다.</p></div>
+  </div>
+  <div id="loadMsg"></div>
+  <details style="margin-top:6px"><summary>백업 파일로 불러오기</summary>
+    <div class="btns"><button id="btnJsonFile">래온 백업(JSON) 열기</button><input type="file" id="jsonFile" accept=".json" class="hidden"></div>
+  </details>
+</section>
+<section class="card">
+  <h2><span class="sn">2</span>관리규약 파일</h2>
+  <div class="drop" id="drop"><b>여기를 눌러 파일을 고르거나, 파일을 끌어다 놓으세요</b><br><span class="muted">한글(.hwp, .hwpx) · 워드(.docx) · PDF · 텍스트(.txt)</span></div>
+  <input id="bylawFile" type="file" accept=".hwp,.hwpx,.docx,.pdf,.txt" class="hidden">
+  <div class="coach"><b>어떤 파일이 가장 좋나요?</b> 관리사무소에 보관 중인 <b>한글 원본(.hwp 또는 .hwpx)</b>이 가장 정확합니다. PDF는 글자를 읽을 수 있는 파일이어야 합니다(스캔 이미지 PDF는 읽지 못함). 파일은 이 브라우저 안에서만 읽고 어디에도 보내지 않습니다.</div>
+  <div id="bylawOut" style="margin-top:12px"></div>
+</section>
+<section class="card">
+  <h2><span class="sn">3</span>기준 <span class="muted" style="font-size:14px;font-weight:400">(규약에서 읽은 값이 자동으로 들어갑니다 · 고칠 수 있음)</span></h2>
+  <div class="form">
+    <label>납부기한<small>관리규약 「관리비등의 납부기한」</small></label><div class="oneline">부과월 다음 달 <select id="dueDay"></select> <span class="muted">(시효 계산 기준)</span></div>
+    <label>연체료<small>관리규약 「연체료」</small></label><div class="oneline">연 <input type="text" id="lateRate" class="num" style="width:70px">% <select id="lateWay"><option value="ilhal">일할 계산</option><option value="month">월할·단계</option></select> <span id="lateCmp"></span></div>
+    <label>체납 조치 주체<small>지급명령 신청인</small></label><div><select id="creditor"><option value="관리주체">관리주체 (관리사무소장)</option><option value="입주자대표회의">입주자대표회의 (회장)</option></select> <span id="credSrc" class="muted"></span></div>
+    <label>조치 단계 (원금 체납 개월)</label><div class="oneline">톡독촉 <input type="text" id="r1" class="num" style="width:50px">개월 · 독촉장 <input type="text" id="r2" class="num" style="width:50px">개월 · 내용증명 <input type="text" id="r3" class="num" style="width:50px">개월 · 지급명령 검토 <input type="text" id="r4" class="num" style="width:50px">개월 이상</div>
+  </div>
+</section>
+<div class="stepnav"><button class="big" data-go="1">← 이전</button><span class="hint" id="s2hint">XpERP 자료를 불러오면 다음 단계로 갈 수 있습니다.</span><button class="pri big" id="go3">다음 → 미납현황</button></div>
+</div>
+
+<!-- ======================= 2 현황·조치 ======================= -->
+<div id="step3" class="hidden">
+<div class="step-hero"><div class="big">03</div><div><h2>미납현황 · 조치</h2><p>누가 얼마나 밀렸는지, 지금 무엇을 해야 하는지, 소멸시효가 언제인지 봅니다.</p></div></div>
+
+<section class="card"><h2>요약 <span id="baseInfo" class="muted" style="font-size:14px;font-weight:400"></span></h2><div class="sumgrid" id="kpi"></div><div class="coach" id="kpiNote"></div></section>
+<section class="card"><h2>지금 할 일</h2><div id="alerts"></div></section>
+<section class="card"><h2>체납 세대 <span class="muted" style="font-size:14px;font-weight:400">(동·호로만 관리)</span></h2>
+  <label class="muted"><input type="checkbox" id="onlyReal" checked> 납기 지난 원금·연체료가 있는 세대만</label>
+  <div class="scroll" style="margin-top:8px"><table id="hhTable"></table></div>
+  <p class="muted" style="font-size:14px">소멸시효 3년(납기 다음 날부터). 톡·독촉장으로는 시효가 끊기지 않습니다. 내용증명 후 6개월 안에 지급명령을 내야 하고, 일부 납부·분납 약정은 시효를 다시 시작시킵니다.</p>
+</section>
+<section class="card"><details><summary><b>분포 자세히</b> <span class="muted">(개월수별 · 동별 · 부과월별 · 추이)</span></summary>
+  <h3>개월수별 <span class="muted" style="font-size:13px;font-weight:400">(XpERP 기준 · 1개월 = 납기 전 당월분)</span></h3><div id="byMonths"></div>
+  <div class="grid2" style="gap:0 18px"><div><h3>동별</h3><div id="byDong"></div></div><div><h3>부과월별</h3><div id="byYm"></div></div></div>
+  <h3>추이</h3><div id="trend"></div>
+</details></section>
+<div class="stepnav"><button class="big" data-go="2">← 이전</button><span class="hint">세대를 골라 문서를 만듭니다.</span><button class="pri big" data-go="4">다음 → 문서</button></div>
+</div>
+
+<!-- ======================= 3 문서 ======================= -->
+<div id="step4" class="hidden">
+<div class="step-hero"><div class="big">04</div><div><h2>문서 작성 · 점검</h2><p>독촉장·내용증명·지급명령신청서 초안을 만들고 법령·규약 기준으로 점검합니다. 채무자는 동·호로만 씁니다.</p></div></div>
+
+<section class="card">
+  <h2><span class="sn">1</span>체납 조치 절차 <span class="muted" style="font-size:14px;font-weight:400">(독촉장 → 지급명령 · 소장님이 챙길 것)</span></h2>
+  <div class="scroll"><table>
+  <tr><th style="width:15%">단계 · 시기</th><th style="width:22%">하는 일</th><th>소장님이 챙길 것</th><th style="width:16%">근거</th></tr>
+  <tr><td><b>① 톡독촉</b><br><span class="muted">납기 지난 1개월</span></td><td>XpERP 모바일발송 › 미납독촉장 알림톡</td><td>연체료만 남은 세대 제외 · 발송 후 📒 실행·이력에 날짜 기록</td><td class="muted">관리규약 체납자 조치</td></tr>
+  <tr><td><b>② 독촉장</b><br><span class="muted">2개월</span></td><td>아래에서 [독촉장] 만들어 우편·직접 전달</td><td>발송 사본·독촉대장 보관 (나중에 지급명령 증거) · 동별 대표자가 3개월 연속 체납이면 선거관리위원회 통지</td><td class="muted">관리규약 제96조</td></tr>
+  <tr><td><b>③ 내용증명</b><br><span class="muted">3개월</span></td><td>[내용증명] 만들어 우체국 내용증명 발송 (3부: 발송·보관·우체국)</td><td><b>인터넷등기소에서 등기사항전부증명서 발급</b>(약 700원)해 소유자·주소 확인 · 소유자가 살지 않으면 소유자 주소로 발송 · 영수증·사본 보관 · <b>발송 후 6개월 안에 지급명령을 내야 시효가 멈춤</b></td><td class="muted">민법 제174조</td></tr>
+  <tr><td><b>④ 지급명령 신청</b><br><span class="muted">6개월 이상 또는 시효 1년 이내</span></td><td>[지급명령신청서] 초안 확인 → 대법원 전자소송(ecfs.scourt.go.kr)에서 신청 · 채무자 주소지 관할 법원</td><td>준비물: 등기사항전부증명서, 관리규약 사본, 미납 내역서, 독촉장·내용증명 사본, 관리사무소장 배치신고 증명(또는 위·수탁계약서) · 인지대·송달료 · 비용은 잡수입 집행(관리규약 제71조)이므로 입주자대표회의에 보고 · 경매·매매로 소유자가 바뀌었거나 회생·파산 중인지 확인</td><td class="muted">민사소송법 제462조</td></tr>
+  <tr><td><b>⑤ 송달 · 확정</b><br><span class="muted">신청 후 약 2~4주</span></td><td>법원이 채무자에게 송달 → 2주 안에 이의 없으면 확정</td><td>송달 안 되면 법원 보정명령에 따라 주소 보정 · 이의신청이 오면 일반 소송으로 넘어가니 법률구조공단(☎132) 등과 상의 · 확정되면 급여·예금 압류 등 강제집행 가능(시효 10년)</td><td class="muted">민사소송법 제468조·제474조</td></tr>
+  <tr><td><b>분납 · 완납</b><br><span class="muted">언제든</span></td><td>분납 약정서 받기 · 완납 확인</td><td>분납 약정서·일부 납부는 시효를 다시 시작시킴 · 📒 실행·이력에 기록</td><td class="muted">민법 제168조</td></tr>
+  </table></div>
+  <p class="muted" style="font-size:14px">관리비 소멸시효는 각 달 납기 다음 날부터 3년입니다(민법 제163조). 톡·독촉장만으로는 시효가 멈추지 않습니다.</p>
+</section>
+<section class="card">
+  <h2><span class="sn">2</span>문서 만들기</h2>
+  <div class="form">
+    <label>대상 세대</label><div><select id="docHh"></select></div>
+    <label>문서</label><div><span class="seg" id="segDoc"><button data-v="notice">독촉장</button><button data-v="cert">내용증명</button><button data-v="order">지급명령신청서</button></span></div>
+    <input type="hidden" id="docName">
+    <input type="hidden" id="docAddr">
+    <label>납부 기한 / 발행일</label><div class="oneline"><input type="date" id="docDue"> <input type="date" id="docDate"></div>
+    <label>당월분</label><div><label><input type="checkbox" id="docCur"> 납기 전 당월분도 넣기</label></div>
+    <label class="o-order">송달료 1회분</label><div class="o-order oneline"><input type="text" id="feeUnit" class="num" style="width:90px" value="5500">원 <label><input type="checkbox" id="feeE" checked> 전자소송</label></div>
+  </div>
+</section>
+<section class="card"><h2>점검 <span id="ckFor" class="muted" style="font-size:14px;font-weight:400"></span></h2><div id="autoChecks"></div>
+  <details style="margin-top:8px"><summary>직접 확인할 것</summary><div id="manChecks"></div></details>
+  <details style="margin-top:6px"><summary>종합 의견 · 법령 원문 · AI 검토</summary>
+    <div id="opinion"></div>
+    <div class="btns"><button id="btnLawText">법령 조문 불러오기 (OC 필요)</button><span id="lawTextMsg" class="muted"></span></div><div id="lawText"></div>
+    <div class="prompt"><pre id="pReview"></pre><button data-copy="pReview">복사</button></div>
+    <p class="muted" style="font-size:14px">이의신청이 들어오면 일반 소송이 됩니다. 소유자 변경·경매·회생이 얽히면 대한법률구조공단(☎132) 등에 먼저 문의하세요.</p>
+  </details>
+</section>
+<section class="card">
+  <div class="oneline"><h2 style="margin:0">미리보기</h2><span style="margin-left:auto"></span><button class="pri" id="btnHwpx">⬇ 한글(HWPX)</button><button class="pri" id="btnPdf">🖨 PDF</button><button id="btnHtml">HTML</button></div>
+  <div id="g_msg"></div>
+  <div class="docPrev" id="docPrev"></div>
+</section>
+<div class="stepnav"><button class="big" data-go="3">← 이전</button><span class="hint" id="s6hint"></span><span></span></div>
+</div>
+
+<!-- ======================= 4 이력 ======================= -->
+<div id="step5" class="hidden">
+<div class="step-hero"><div class="big">📒</div><div><h2>실행 · 이력</h2><p>발송·신청은 소장님이 직접 합니다. 한 일을 기록하면 시효·기한 경보에 반영됩니다.</p></div></div>
+
+<section class="card"><h2>한 일 기록 <span class="muted" style="font-size:14px;font-weight:400">(시효·기한 경보에 반영)</span></h2>
+  <div class="oneline"><select id="logHh"></select><select id="logAct"><option>톡독촉</option><option>독촉장</option><option>전화 안내</option><option>방문 안내</option><option>분납 약정</option><option>일부 납부</option><option>내용증명</option><option>지급명령 신청</option><option>지급명령 확정</option><option>완납</option><option>기타</option></select><input type="date" id="logDate"><input type="text" id="logMemo" placeholder="메모 (개인정보 쓰지 않기)" style="width:240px"><button class="pri" id="btnLog">기록</button></div>
+  <div class="scroll" style="margin-top:10px"><table id="logTable"></table></div>
+</section>
+<section class="card"><details><summary><b>XpERP에서 보내는 곳</b></summary>
+  <table style="margin-top:8px"><tr><th>조치</th><th>XpERP 경로</th></tr>
+  <tr><td>톡독촉</td><td>단지관리 › 모바일발송 › 미납독촉장 (연체개월 <b id="t1">2</b>~999)</td></tr>
+  <tr><td>독촉장 인쇄</td><td>수납 › 미납조회 › 독촉장,독촉대장 (연체개월 <b id="t2">2</b>~999 · 관리규약 <span class="artNo"></span>)</td></tr></table>
+  <p class="muted" style="font-size:14px">XpERP 연체개월은 납기 전 당월분을 1개월로 셉니다.</p>
+</details></section>
+<section class="card"><details><summary><b>백업 · 초기화</b></summary>
+  <div class="btns"><button id="btnBackup">백업 파일 저장</button><button id="btnRestore">백업 불러오기</button><input type="file" id="restoreFile" accept=".json" class="hidden"><button id="btnReset">모든 자료 지우기</button></div>
+  <p class="muted" style="font-size:14px">백업 파일에는 동·호·금액이 있으니 인터넷에 올리지 마세요.</p>
+</details></section>
+<div class="stepnav"><button class="big" data-go="3">← 미납현황으로</button><span class="hint">매달 납기 다음 주에 다시 불러오면 경보가 갱신됩니다.</span><span></span></div>
+</div>
+
+<div class="hidden"><select id="xpHost"><option>ags2</option></select><button id="btnXp"></button><a id="bmk" href="#"></a><button id="btnBmkCopy"></button><button id="btnXlsFile"></button><input type="file" id="xlsFile"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = n => Math.round(Number(n) || 0).toLocaleString('ko-KR');
+const unfmt = v => Number(String(v ?? '').replace(/[^0-9.-]/g, '')) || 0;
+const todayStr = () => { const d = new Date(); return ds(d); };
+const ds = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const kd = s => { if (!s) return ''; const d = new Date(s + 'T00:00:00'); return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`; };
+const APP_ORIGIN = 'https://kthightech-rgb.github.io';
+
+/* ===== 저장 ===== */
+const CFG_KEY = 'raeon_arrears_cfg', ST_KEY = 'raeon_arrears_state';
+const cfgLoad = () => { const own = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); if (own.oc || own.key || own.kapt) return own; for (const k of ['raeon_bid_cfg', 'raeon_ltrp_cfg']) { try { const o = JSON.parse(localStorage.getItem(k) || '{}'); if (o.oc || o.key || o.kapt) return o; } catch (e) { } } return own; };
+let S = JSON.parse(localStorage.getItem(ST_KEY) || '{}');
+S.apt = S.apt || {}; S.rule = S.rule || { dueDay: 'last', lateRate: '', lateWay: 'ilhal', creditor: '관리주체', r1: 1, r2: 2, r3: 3, r4: 6 }; S.log = S.log || []; S.trend = S.trend || []; S.doc = S.doc || { kind: 'notice' }; S.man = S.man || {};
+const saveS = () => localStorage.setItem(ST_KEY, JSON.stringify(S));
+
+/* ===== 글자 크기 · 단계 ===== */
+function setZoom(z) { document.body.style.zoom = z; localStorage.setItem('raeon_arrears_zoom', z); document.querySelectorAll('#fsCtl button').forEach(b => b.classList.toggle('pri', b.dataset.z === String(z))); }
+document.querySelectorAll('#fsCtl button').forEach(b => b.addEventListener('click', () => setZoom(b.dataset.z)));
+setZoom(localStorage.getItem('raeon_arrears_zoom') || '1');
+function go(n) { for (let i = 1; i <= 5; i++) $('step' + i).classList.toggle('hidden', i !== n); document.querySelectorAll('nav.stepper .st').forEach(s => { s.classList.toggle('on', +s.dataset.step === n); }); S.step = n; saveS(); window.scrollTo(0, 0); renderAll(); }
+document.querySelectorAll('nav.stepper .st').forEach(s => s.addEventListener('click', () => go(+s.dataset.step)));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(+b.dataset.go)));
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => { navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = '복사됨'; setTimeout(() => b.textContent = '복사', 1500); }));
+function seg(id, get, set) { const el = $(id); const paint = () => el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === get())); el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { set(b.dataset.v); paint(); })); paint(); }
+
+/* ===== ① 연결 설정 ===== */
+{ const c = cfgLoad(); $('cfgOC').value = c.oc || ''; $('cfgKey').value = c.key || ''; $('cfgKapt').value = c.kapt || ''; if (c.kaptName) $('aptPicked').innerHTML = `✅ <b>${esc(c.kaptName)}</b>`; }
+const readCfg = () => { const p = cfgLoad(); const kapt = $('cfgKapt').value.trim(); return { oc: $('cfgOC').value.trim(), key: $('cfgKey').value.trim(), kapt, kaptName: p.kapt === kapt ? p.kaptName : undefined }; };
+$('btnCfgSave').addEventListener('click', () => { localStorage.setItem(CFG_KEY, JSON.stringify(readCfg())); $('cfgMsg').textContent = '저장했습니다.'; checkLaw(); });
+$('btnCfgTest').addEventListener('click', async () => {
+  const c = readCfg(); localStorage.setItem(CFG_KEY, JSON.stringify(c)); $('cfgMsg').textContent = '확인 중…'; const msg = [];
+  if (c.oc) msg.push((await checkLaw()) ? '법령 ✅' : '법령 ❌ OC 확인 필요(오타·승인 전)'); else msg.push('법령 OC 미입력');
+  if (c.key && c.kapt) { try { const it = await kaptCall('Bass', c); msg.push(it ? `K-apt ✅ ${it.kaptName}` : 'K-apt ❌ 단지코드 확인'); } catch (e) { msg.push('K-apt ❌ ' + e.message); } } else msg.push('K-apt 인증키·단지코드 미입력');
+  $('cfgMsg').textContent = msg.join(' · ');
+});
+
+/* 법령 확인 */
+const LAWS = [{ name: '민법', arts: [[163, '3년의 단기소멸시효'], [168, '소멸시효의 중단사유'], [174, '최고와 시효중단']] }, { name: '민사소송법', arts: [[462, '지급명령의 요건']] }, { name: '공동주택관리법', arts: [[23, '관리비 등의 납부 및 공개 등']] }, { name: '소송촉진 등에 관한 특례법', arts: [[3, '법정이율']] }];
+S.lawInfo = S.lawInfo || {};
+async function lawSearch(oc, name) { const j = await (await fetch(`https://www.law.go.kr/DRF/lawSearch.do?OC=${encodeURIComponent(oc)}&target=law&type=JSON&query=${encodeURIComponent(name)}`)).json(); return [].concat(j.LawSearch?.law || []).find(x => x.법령명한글 === name) || null; }
+async function checkLaw() {
+  const c = cfgLoad(); if (!c.oc) return false; const chips = [];
+  try {
+    for (const L of LAWS) { const x = await lawSearch(c.oc, L.name); if (!x) { chips.push(`<span class="warn">${L.name} 조회 실패</span>`); continue; } const prev = S.lawInfo[L.name]; S.lawInfo[L.name] = { mst: x.법령일련번호, ef: x.시행일자 }; chips.push(prev && prev.ef && prev.ef !== x.시행일자 ? `<span class="warn">⚠ ${L.name} ${esc(x.시행일자)} 시행본으로 바뀜 — 관련 조문 확인</span>` : `<span>${L.name} ${esc(x.시행일자)} ✅</span>`); }
+    $('lawBar').innerHTML = chips.join(''); saveS(); return true;
+  } catch (e) { $('lawBar').innerHTML = '<span class="warn">법령 확인 실패: 인터넷 연결 또는 OC를 확인하세요</span>'; return false; }
+}
+async function lawArticle(oc, name, no) {
+  let info = S.lawInfo[name]; if (!info) { const x = await lawSearch(oc, name); info = S.lawInfo[name] = { mst: x?.법령일련번호, ef: x?.시행일자 }; }
+  const jo = String(no).padStart(4, '0') + '00';
+  const j = await (await fetch(`https://www.law.go.kr/DRF/lawService.do?OC=${encodeURIComponent(oc)}&target=law&type=JSON&MST=${encodeURIComponent(info.mst)}&JO=${jo}`)).json();
+  const out = []; (function walk(o) { if (!o) return; if (Array.isArray(o)) return o.forEach(walk); if (typeof o === 'object') { for (const k of ['조문내용', '항내용', '호내용']) if (typeof o[k] === 'string') out.push(o[k]); else if (Array.isArray(o[k])) out.push(o[k].flat(9).join(' ')); for (const k in o) if (typeof o[k] === 'object') walk(o[k]); } })(j);
+  return [...new Set(out)].join('\n').trim();
+}
+$('btnLawText').addEventListener('click', async () => {
+  const c = cfgLoad(); if (!c.oc) { $('lawTextMsg').textContent = '① 연결 설정에 국가법령정보 OC를 넣어 주세요.'; return; }
+  $('lawTextMsg').textContent = '불러오는 중…'; let h = '';
+  for (const L of LAWS) for (const [no, t] of L.arts) { try { const tx = await lawArticle(c.oc, L.name, no); h += `<details open><summary><b>${L.name} 제${no}조</b> (${t}) <span class="muted">시행 ${esc(S.lawInfo[L.name]?.ef || '')}</span></summary><div class="excerpt">${esc(tx || '조문을 찾지 못했습니다.')}</div></details>`; } catch (e) { h += `<p class="muted">${L.name} 제${no}조: 불러오기 실패</p>`; } }
+  $('lawText').innerHTML = h; $('lawTextMsg').textContent = '현행 조문입니다.'; saveS();
+});
+
+/* 단지 찾기 (래온 공통 단지목록) */
+let APT = null;
+async function loadAptList() { if (APT) return APT; for (const u of ['apt-list.json', 'https://kthightech-rgb.github.io/raeon-ltrp/apt-list.json']) { try { const r = await fetch(u); if (r.ok) { APT = await r.json(); return APT; } } catch (e) { } } throw new Error('단지 목록을 불러오지 못했습니다. 인터넷 연결을 확인하세요.'); }
+const aptNorm = s => String(s || '').replace(/\s+/g, '').replace(/아파트$/, '').toLowerCase();
+function aptSearch(q) { const toks = String(q).trim().split(/\s+/).map(t => t.replace(/아파트$/, '').toLowerCase()).filter(Boolean); if (!toks.length) return []; const out = []; for (const r of APT.rows) { const reg = APT.regions[r[2]]; const hay = (r[1] + reg[0] + reg[1] + r[3]).replace(/\s+/g, '').toLowerCase(); if (toks.every(t => hay.includes(t))) { out.push(r); if (out.length >= 50) break; } } return out; }
+$('btnAptFind').addEventListener('click', async () => { const box = $('aptFindBox'); box.classList.toggle('hidden'); if (box.classList.contains('hidden')) return; $('aptQ').focus(); if (!APT) { $('aptResults').innerHTML = '<p class="muted">전국 단지 목록을 불러오는 중…</p>'; try { await loadAptList(); $('aptResults').innerHTML = `<p class="muted">전국 ${fmt(APT.rows.length)}개 단지</p>`; } catch (e) { $('aptResults').innerHTML = `<p class="badge b-err">${esc(e.message)}</p>`; } } });
+let aptTimer = null;
+$('aptQ').addEventListener('input', () => { clearTimeout(aptTimer); aptTimer = setTimeout(() => { if (!APT) return; const res = aptSearch($('aptQ').value); $('aptResults').innerHTML = res.map(r => { const g = APT.regions[r[2]]; return `<div class="aptRow" data-c="${r[0]}" data-n="${esc(r[1])}"><b>${esc(r[1])}</b> <span class="muted">${esc(g[0])} ${esc(g[1])} ${esc(r[3])} · ${r[0]}</span></div>`; }).join('') || '<p class="muted">찾는 단지가 없습니다. 이름을 줄이거나 동네 이름으로 찾아보세요.</p>'; }, 200); });
+$('aptResults').addEventListener('click', e => { const row = e.target.closest('.aptRow'); if (!row) return; $('cfgKapt').value = row.dataset.c; const c = readCfg(); c.kaptName = row.dataset.n; localStorage.setItem(CFG_KEY, JSON.stringify(c)); $('aptPicked').innerHTML = `✅ <b>${esc(row.dataset.n)}</b> 선택·저장됨`; $('aptFindBox').classList.add('hidden'); if (c.key) $('btnAptLoad').click(); });
+
+/* K-apt 기본정보 (V6 우선, V5 재시도) */
+let KAPT_VER = null;
+async function kaptFetch(ver, op, c) { const r = await fetch(`https://apis.data.go.kr/1613000/AptBasisInfoService${ver}/getAphus${op}Info${ver}?serviceKey=${encodeURIComponent(c.key)}&kaptCode=${encodeURIComponent(c.kapt)}`); const t = await r.text(); let j; try { j = JSON.parse(t); } catch (e) { j = null; } const code = j?.OpenAPI_ServiceResponse?.cmmMsgHeader?.returnReasonCode || (/<returnReasonCode>(\d+)</.exec(t) || [])[1] || ''; if (code) return { code }; if (!j) return { code: 'parse' }; const res = j.response || j; const rc = res?.header?.resultCode; if (rc && rc !== '00' && rc !== '000') return { code: 'rc' + rc }; return { item: res?.body?.item || null }; }
+async function kaptCall1(op, c) { const vers = KAPT_VER === 'V5' ? ['V5', 'V6'] : ['V6', 'V5']; let first = null; for (const ver of vers) { const x = await kaptFetch(ver, op, c); if (!x.code) { KAPT_VER = ver; return x.item; } if (!first) first = x; if (!['30', '31', '20', '22'].includes(x.code)) break; } const m = { '30': '인증키 미등록', '31': '활용기간 만료', '20': '활용신청 승인 전', '22': '요청 한도 초과' }; throw new Error(m[first.code] || ('오류 코드 ' + first.code)); }
+async function kaptCall(op, c, tries = 3) { for (let i = 0; i < tries; i++) { try { return await kaptCall1(op, c); } catch (e) { if (i === tries - 1) throw e; await new Promise(r => setTimeout(r, 1200)); } } }
+const APT_FIELDS = ['a_name', 'a_addr', 'a_hh', 'a_dong', 'a_mgr', 'a_mgrco', 'a_tel', 'a_fax', 'a_boss', 'a_chair', 'a_acct'];
+S.apt._src = S.apt._src || [];
+function setVal(id, v, fromK) { if (v == null || v === '') return; $(id).value = v; if (fromK) { if (!S.apt._src.includes(id)) S.apt._src.push(id); $(id).classList.add('fromk'); } }
+APT_FIELDS.forEach(id => { if (S.apt[id] != null) $(id).value = S.apt[id]; if (S.apt._src.includes(id)) $(id).classList.add('fromk'); $(id).addEventListener('input', () => { $(id).classList.remove('fromk'); S.apt._src = S.apt._src.filter(x => x !== id); saveApt(); }); });
+function saveApt() { APT_FIELDS.forEach(id => S.apt[id] = $(id).value); saveS(); refresh1(); }
+$('btnAptLoad').addEventListener('click', async () => {
+  const c = readCfg(), m = $('aptLoadMsg');
+  if (!c.key || !c.kapt) { m.innerHTML = '<div class="alert warn">연결 설정에서 공공데이터포털 인증키와 K-apt 단지코드를 먼저 넣어 주세요. 없으면 아래 칸을 직접 채우셔도 됩니다.</div>'; return; }
+  m.innerHTML = '<div class="alert info">K-apt에서 불러오는 중…</div>';
+  try {
+    const b = await kaptCall('Bass', c); const d = await kaptCall('Dtl', c).catch(() => null); if (!b) throw new Error('단지코드에 해당하는 단지가 없습니다');
+    const tel = s => String(s || '').replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3').replace(/^(0\d{2})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    setVal('a_name', b.kaptName, 1); setVal('a_addr', b.doroJuso || b.kaptAddr, 1); setVal('a_hh', Math.round(b.kaptdaCnt || b.hoCnt) || '', 1); setVal('a_dong', b.kaptDongCnt, 1); setVal('a_mgr', b.codeMgrNm, 1); setVal('a_tel', tel(b.kaptTel), 1); setVal('a_fax', tel(b.kaptFax), 1); if (d) setVal('a_mgrco', d.kaptCcompany, 1);
+    saveApt(); m.innerHTML = `<div class="alert ok">✅ ${esc(b.kaptName)} 기본정보를 채웠습니다. 관리사무소장·회장 이름과 납부계좌는 직접 넣어 주세요.</div>`;
+  } catch (e) { m.innerHTML = `<div class="alert err">불러오기 실패: ${esc(e.message)}</div>`; }
+});
+function refresh1() { const ok = S.apt.a_name && unfmt(S.apt.a_hh) > 0; $('go2').disabled = !ok; $('s1hint').textContent = ok ? '다음 단계에서 XpERP 미납 자료와 관리규약을 불러옵니다.' : '단지명·세대수가 채워지면 다음 단계로 갈 수 있습니다.'; }
+$('go2').addEventListener('click', () => go(2));
+
+/* ===== ② XpERP 원클릭 ===== */
+$('xpHost').value = S.xpHost || 'ags2';
+$('xpHost').addEventListener('change', () => { S.xpHost = $('xpHost').value; saveS(); });
+$('btnXp').addEventListener('click', () => { window.open(`https://${$('xpHost').value}.xperp.co.kr/main.do`, 'raeon_xperp'); });
+$('bmk').addEventListener('click', e => { e.preventDefault(); alert('이 버튼은 즐겨찾기 막대로 끌어다 놓은 뒤, XpERP 화면에서 눌러야 작동합니다.'); });
+$('btnBmkCopy').addEventListener('click', () => { navigator.clipboard.writeText($('bmk').getAttribute('href')); $('btnBmkCopy').textContent = '복사됨 · 즐겨찾기 URL 칸에 붙여넣으세요'; });
+window.addEventListener('message', e => { if (!/^https:\/\/ags\d*\.xperp\.co\.kr$/.test(e.origin)) return; if (e.data && e.data.raeon === 'arrears' && e.data.data) { try { loadData(e.data.data, 'XpERP 원클릭'); go(2); window.focus(); } catch (err) { $('loadMsg').innerHTML = `<div class="alert err">${esc(err.message)}</div>`; } } });
+function fromHash() { const m = location.hash.match(/#raeon=([\w-]+)/); if (!m) return; try { const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/'); const json = decodeURIComponent(escape(atob(b64))); history.replaceState(null, '', location.pathname + location.search); setTimeout(() => { loadData(JSON.parse(json), 'Aside · XpERP'); go(3); }, 0); } catch (e) { setTimeout(() => $('loadMsg').innerHTML = `<div class="alert err">XpERP 자료를 읽지 못했습니다: ${esc(e.message)}</div>`, 0); } }
+fromHash(); window.addEventListener('hashchange', fromHash);
+
+function loadData(d, srcName) {
+  if (!d || !Array.isArray(d.rows)) throw new Error('rows 항목이 없습니다. 래온 자료 형식인지 확인하세요.');
+  d.rows = d.rows.filter(r => r.target && r.ym).map(r => ({ target: String(r.target).replace(/\s/g, ''), ym: String(r.ym).replace('-', '.'), charge: +r.charge || 0, late: +r.late || 0 }));
+  S.data = d; S.loadedFrom = srcName;
+  if (d.lateRule && d.lateRule.rate && !S.rule.lateRate) S.rule.lateRate = String(d.lateRule.rate);
+  if (d.apt && !S.apt.a_name) { S.apt.a_name = d.apt; $('a_name').value = d.apt; }
+  const A = analyze();
+  const t = { checked: d.checked || todayStr(), hh: A.real.filter(h => h.months > 0).length, principal: A.real.reduce((s, h) => s + h.overdue, 0), late: A.real.reduce((s, h) => s + h.late, 0), total: d.summary?.total?.sum || null };
+  S.trend = S.trend.filter(x => x.checked !== t.checked).concat([t]).sort((a, b) => a.checked < b.checked ? -1 : 1);
+  saveS(); loadRule(); renderAll();
+}
+function showCheck() {
+  const d = S.data; if (!d) { $('loadMsg').innerHTML = ''; $('go3').disabled = true; return; }
+  const rowsSum = d.rows.reduce((s, r) => s + r.charge + r.late, 0), hhs = new Set(d.rows.map(r => r.target)).size, bm = d.summary?.byMonths;
+  let chk;
+  if (bm) { const two = bm.filter(x => x.months >= 2), ts = two.reduce((s, x) => s + (x.total ?? x.charge + x.late), 0), tc = two.reduce((s, x) => s + x.count, 0);
+    chk = ts === rowsSum && tc === hhs ? `<div class="alert ok">✅ <b>검산 일치</b> · 세대별 합계 ${fmt(rowsSum)}원 · ${hhs}세대 = XpERP 미납집계표 2개월 이상 ${fmt(ts)}원 · ${tc}세대</div>` : `<div class="alert warn">⚠️ <b>검산 불일치</b> · 세대별 ${fmt(rowsSum)}원·${hhs}세대 / 미납집계표 2개월 이상 ${fmt(ts)}원·${tc}세대. XpERP에서 다시 불러와 보세요.</div>`; }
+  else chk = `<div class="alert info">미납집계표 없이 세대별 자료만 있습니다 (${fmt(rowsSum)}원 · ${hhs}세대).</div>`;
+  $('loadMsg').innerHTML = `<div class="alert ok" style="margin-bottom:0">📥 <b>${esc(S.loadedFrom || '')}</b> · 기준일 ${esc(d.checked || '-')} · 부과년월 ${esc(d.baseYm || '-')} · 세대-월 ${d.rows.length}건${d.lateRule ? ` · XpERP 연체료 연 ${d.lateRule.rate}%` : ''}</div>${chk}`;
+  $('go3').disabled = false; $('s2hint').textContent = '다음 단계에서 우리 단지 미납현황을 봅니다.';
+}
+$('go3').addEventListener('click', () => go(3));
+$('btnJsonFile').addEventListener('click', () => $('jsonFile').click());
+$('jsonFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.apt && j.rule && j.log) { S = j; saveS(); location.reload(); return; } loadData(j, f.name); } catch (err) { $('loadMsg').innerHTML = `<div class="alert err">파일을 읽지 못했습니다: ${esc(err.message)}</div>`; } });
+$('btnXlsFile').addEventListener('click', () => $('xlsFile').click());
+$('xlsFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer()); const a = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+    const hi = a.findIndex(r => r.some(c => String(c).trim() === '부과년월') && r.some(c => String(c).trim() === '부과액')); if (hi < 0) throw new Error('"부과년월"·"부과액" 머리글이 없습니다. 출력옵션 "엑셀용"으로 받아 주세요.');
+    const H = a[hi].map(c => String(c).trim()), ix = n => H.indexOf(n), iD = ix('동'), iH = ix('호'), iY = ix('부과년월'), iC = ix('부과액'), iL = H.includes('연체료계') ? ix('연체료계') : ix('연체료');
+    let dong = '', ho = ''; const rows = [];
+    for (const r of a.slice(hi + 1)) { if (r[iD] && /\d/.test(r[iD])) dong = String(r[iD]).trim(); if (r[iH] && /\d/.test(r[iH])) ho = String(r[iH]).trim(); const ym = String(r[iY]).trim(); if (!/^\d{4}[.\-]\d{2}$/.test(ym) || !dong || !ho) continue; rows.push({ target: `${+dong}-${+ho}`, ym: ym.replace('-', '.'), charge: unfmt(r[iC]), late: unfmt(r[iL]) }); }
+    if (!rows.length) throw new Error('세대 행을 찾지 못했습니다.');
+    loadData({ checked: todayStr(), baseYm: rows.map(r => r.ym).sort().pop(), rows }, f.name + ' (성명 열 제외)');
+  } catch (err) { $('loadMsg').innerHTML = `<div class="alert err">엑셀 판독 실패: ${esc(err.message)}</div>`; }
+});
+
+$('btnAskCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText('우리 아파트 체납 불러와줘'); } catch (e) {} $('btnAskCopy').textContent = '✔ 복사됨 · [Ask Aside] 입력창에 Ctrl+V → Enter'; });
+/* ===== ② 관리규약 판독 ===== */
+const drop = $('drop');
+drop.addEventListener('click', () => $('bylawFile').click());
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) readBylaw(e.dataTransfer.files[0]); });
+$('bylawFile').addEventListener('change', e => e.target.files[0] && readBylaw(e.target.files[0]));
+const unEnt = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
+async function inflateRaw(u8) {
+  /* 한글 본문 스트림은 압축 데이터 끝에 여분 바이트가 붙어 있는 경우가 있어 pako로 끝까지 안전하게 풂 */
+  const inf = new pako.Inflate({ raw: true }); inf.push(u8, true);
+  if (inf.err && !(inf.result && inf.result.length)) throw new Error('한글 본문 압축을 풀지 못했습니다: ' + inf.msg);
+  return inf.result;
+}
+function decodeParaText(u8) {
+  const n = u8.length >> 1, dv = new DataView(u8.buffer, u8.byteOffset, n * 2); let out = '', i = 0;
+  while (i < n) { const c = dv.getUint16(i * 2, true); if (c < 32) { if ([0, 10, 13, 24, 25, 26, 27, 28, 29, 30, 31].includes(c)) { if (c === 10) out += '\n'; i += 1; } else { if (c === 9) out += '\t'; i += 8; } } else { out += String.fromCharCode(c); i += 1; } }
+  return out;
+}
+async function parseHwp(buf) {
+  const cfb = CFB.read(new Uint8Array(buf), { type: 'array' });
+  const fh = CFB.find(cfb, 'FileHeader'); if (!fh) throw new Error('한글 5.0 문서가 아닙니다(구버전 한글 97 파일은 한글에서 HWPX로 저장 후 올려 주세요)');
+  const flags = fh.content[36]; if (flags & 4) throw new Error('「배포용 문서」로 잠긴 한글 파일입니다. 한글에서 다른 이름으로 저장 → HWPX로 저장한 뒤 올려 주세요');
+  const comp = flags & 1;
+  const secs = cfb.FullPaths.map((p, i) => [p, i]).filter(([p]) => /BodyText\/Section\d+$/.test(p)).sort((a, b) => +a[0].match(/(\d+)$/)[1] - +b[0].match(/(\d+)$/)[1]);
+  const paras = [];
+  for (const [, idx] of secs) {
+    let d = new Uint8Array(cfb.FileIndex[idx].content); if (comp) d = await inflateRaw(d);
+    const dv = new DataView(d.buffer, d.byteOffset, d.byteLength); let i = 0;
+    while (i + 4 <= d.length) { const h = dv.getUint32(i, true); i += 4; const tag = h & 0x3ff; let sz = (h >>> 20) & 0xfff; if (sz === 0xfff) { sz = dv.getUint32(i, true); i += 4; } if (tag === 67) paras.push(decodeParaText(d.subarray(i, i + sz))); i += sz; }
+  }
+  return paras.join('\n');
+}
+async function parseHwpx(buf) {
+  const z = await JSZip.loadAsync(buf);
+  const names = Object.keys(z.files).filter(n => /^Contents\/section\d+\.xml$/.test(n)).sort((a, b) => +a.match(/(\d+)\.xml/)[1] - +b.match(/(\d+)\.xml/)[1]);
+  if (!names.length) throw new Error('HWPX 본문을 찾지 못했습니다');
+  let t = ''; for (const n of names) { const x = await z.file(n).async('string'); t += unEnt(x.replace(/<hp:tab[^>]*\/>/g, '\t').replace(/<\/hp:p>/g, '\n').replace(/<[^>]+>/g, '')); }
+  return t;
+}
+async function parseDocx(buf) {
+  const z = await JSZip.loadAsync(buf); const f = z.file('word/document.xml'); if (!f) throw new Error('워드 본문을 찾지 못했습니다');
+  const x = await f.async('string'); return unEnt(x.replace(/<w:tab\/>/g, '\t').replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, ''));
+}
+async function fileText(f) {
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (ext === 'hwp') return await parseHwp(await f.arrayBuffer());
+  if (ext === 'hwpx') return await parseHwpx(await f.arrayBuffer());
+  if (ext === 'docx') return await parseDocx(await f.arrayBuffer());
+  if (ext === 'pdf') { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; let t = ''; for (let p = 1; p <= pdf.numPages; p++) { const c = await (await pdf.getPage(p)).getTextContent(); t += c.items.map(i => i.str + (i.hasEOL ? '\n' : '')).join('') + '\n'; } return t; }
+  if (ext === 'txt') return await f.text();
+  throw new Error('지원하지 않는 형식입니다 (.hwp .hwpx .docx .pdf .txt)');
+}
+function parseBylaw(raw) {
+  const nul = /\u0000/.test(raw); const text = raw.replace(/[\u0000\uFFFE\uFFFF\u00A0]/g, ' ').replace(/\r?\n/g, nul ? '' : ' ').replace(/[ \t]+/g, ' ');
+  const parts = text.split(/(?=제\s*\d+\s*조(?:\s*의\s*\d+)?\s*[【\[(（])/).map(p => p.trim()).filter(p => /^제\s*\d+/.test(p) && !/[·…]{5,}/.test(p.slice(0, 80)));
+  const arts = parts.map(p => { const m = p.match(/^제\s*(\d+)\s*조(?:\s*의\s*(\d+))?\s*[【\[(（]\s*([^】\])）]{1,40})/); return m ? { no: '제' + m[1] + '조' + (m[2] ? '의' + m[2] : ''), title: m[3].replace(/\s+/g, ' ').trim(), body: p.replace(/\s*\n\s*/g, ' ').slice(0, 2500) } : null; }).filter(Boolean);
+  const find = re => arts.find(a => re.test(a.title));
+  const R = { arts: arts.length, items: [] };
+  const add = (key, label, art, value, quote) => R.items.push({ key, label, art: art?.no || '', title: art?.title || '', value, quote: (quote || '').slice(0, 400) });
+  const aDue = find(/납부\s*기한|납기/); if (aDue) { const m = aDue.body.match(/익월\s*(\d{1,2})\s*일|다음\s*달\s*(\d{1,2})\s*일/); const ml = /익월\s*말일|다음\s*달\s*말일/.test(aDue.body); R.dueDay = m ? String(+(m[1] || m[2])) : ml ? 'last' : null; add('due', '납부기한', aDue, R.dueDay ? (R.dueDay === 'last' ? '다음 달 말일' : `다음 달 ${R.dueDay}일`) : '본문 확인', (aDue.body.match(/[^.]*납부기한[^.]*\./) || [aDue.body])[0]); }
+  const aLate = find(/연체료|연체/); if (aLate) { const m = aLate.body.match(/연\s*(\d+(?:\.\d+)?)\s*(?:%|퍼센트)/); R.lateRate = m ? m[1] : null; R.lateWay = /일할/.test(aLate.body) ? 'ilhal' : 'month'; add('late', '연체료', aLate, m ? `연 ${m[1]}% ${R.lateWay === 'ilhal' ? '일할 계산' : ''}` : '본문 확인 (요율표 방식일 수 있음)', (aLate.body.match(/[^.]*(연체요율|연체료)[^.]*\./) || [aLate.body])[0]); R.lateCost = /독촉[^.]*비용|우편료|등기부/.test(aLate.body); }
+  const aArr = find(/체납/); if (aArr) { const b = aArr.body; R.creditor = /관리주체[^.]{0,120}(지급명령|소액심판|제소)/.test(b) ? '관리주체' : /입주자대표회의[^.]{0,120}(지급명령|소액심판|제소)/.test(b) ? '입주자대표회의' : null; add('arr', '체납자 조치', aArr, (R.creditor ? `${R.creditor}가 독촉장·지급명령·소액심판 청구` : '본문 확인') + (/지체\s*없이\s*독촉장/.test(b) ? ' · 체납 시 지체 없이 독촉장' : ''), b.slice(0, 400)); const md = b.match(/동별\s*대표자[^.]*?(\d+)\s*개월\s*이상[^.]*체납[^.]*\./); if (md) { R.repMonths = +md[1]; add('rep', '동별 대표자 체납', aArr, `${md[1]}개월 이상 연속 체납 시 선거관리위원회 통지`, md[0]); } if (/공급제한/.test(b)) add('supply', '사용료 체납', aArr, '3개월 이상 사용료 체납 시 징수권자에게 공급제한 요청 가능', (b.match(/[^.]*공급제한[^.]*\./) || [''])[0]); }
+  const aSplit = arts.find(a => /분할\s*납부/.test(a.body)); if (aSplit) add('split', '분할 납부 순서', aSplit, '미수연체료 → 미수관리비 → 납부금 순', (aSplit.body.match(/[^.]*분할\s*납부[^.]*\./) || [''])[0]);
+  const aCost = arts.find(a => /체납[^.]{0,40}(지급명령|소액심판)[^.]{0,40}비용/.test(a.body)); if (aCost) add('cost', '소송 비용 재원', aCost, '체납 관련 지급명령·소액심판·압류 비용 지출 근거 있음', (aCost.body.match(/[^.\d]*체납[^.]*비용/) || [''])[0]);
+  const aSucc = find(/승계/); if (aSucc) add('succ', '권리·의무 승계', aSucc, /체납|관리비/.test(aSucc.body) ? '관리비 승계 관련 내용 있음' : '본문 확인', aSucc.body.slice(0, 300));
+  return R;
+}
+async function readBylaw(f) {
+  $('bylawOut').innerHTML = '<div class="alert info">읽는 중…</div>';
+  try { const t = await fileText(f); if (t.replace(/\s/g, '').length < 300) throw new Error('글자를 거의 읽지 못했습니다. 스캔 이미지 PDF일 수 있습니다.'); const R = parseBylaw(t); R.name = f.name; R.at = todayStr(); S.bylaw = R;
+    if (R.dueDay) S.rule.dueDay = R.dueDay; if (R.lateRate) S.rule.lateRate = R.lateRate; if (R.lateWay) S.rule.lateWay = R.lateWay; if (R.creditor) S.rule.creditor = R.creditor;
+    saveS(); loadRule(); renderAll();
+  } catch (e) { $('bylawOut').innerHTML = `<div class="alert err">읽기 실패: ${esc(e.message)}</div>`; }
+}
+function renderBylaw() {
+  const R = S.bylaw; if (!R) { $('bylawOut').innerHTML = ''; return; }
+  const ic = it => /본문 확인/.test(it.value) ? '⚠️' : '✅';
+  $('bylawOut').innerHTML = `<div class="alert ok">📄 <b>${esc(R.name)}</b> · 조문 ${R.arts}개 판독 · 체납 관련 ${R.items.length}개 항목을 찾아 아래 기준에 반영했습니다.</div>
+  <table><tr><th></th><th>항목</th><th>판독 결과</th><th>근거 조문</th></tr>${R.items.map(it => `<tr><td style="text-align:center;width:36px">${ic(it)}</td><td><b>${esc(it.label)}</b></td><td>${esc(it.value)}<details><summary class="muted" style="font-size:13px">원문 보기</summary><div class="excerpt">${esc(it.quote)}</div></details></td><td class="law">${esc(it.art)} ${esc(it.title)}</td></tr>`).join('')}</table>`;
+}
+
+/* 기준 */
+$('dueDay').innerHTML = '<option value="last">말일</option>' + Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join('');
+function loadRule() { const r = S.rule; $('dueDay').value = r.dueDay || 'last'; $('lateRate').value = r.lateRate || ''; $('lateWay').value = r.lateWay || 'ilhal'; $('creditor').value = r.creditor || '관리주체'; ['r1', 'r2', 'r3', 'r4'].forEach(k => $(k).value = r[k]); $('credSrc').textContent = S.bylaw?.creditor ? `관리규약 ${S.bylaw.items.find(i => i.key === 'arr')?.art || ''}에서 읽음` : ''; }
+['dueDay', 'lateRate', 'lateWay', 'creditor', 'r1', 'r2', 'r3', 'r4'].forEach(k => $(k).addEventListener('change', () => { const r = S.rule; r.dueDay = $('dueDay').value; r.lateRate = $('lateRate').value; r.lateWay = $('lateWay').value; r.creditor = $('creditor').value; ['r1', 'r2', 'r3', 'r4'].forEach(x => r[x] = unfmt($(x).value) || r[x]); saveS(); renderAll(); }));
+function renderLateCmp() { const x = S.data?.lateRule?.rate, b = S.bylaw?.lateRate; let h = ''; if (x && b) h = +x === +b ? `<span class="badge b-ok">✅ XpERP 연 ${x}% = 규약 연 ${b}%</span>` : `<span class="badge b-err">❌ XpERP 연 ${x}% ≠ 규약 연 ${b}%</span>`; else if (x) h = `<span class="muted">XpERP 연 ${x}%</span>`; $('lateCmp').innerHTML = h; }
+
+/* ===== 분석 ===== */
+function dueDate(ym) { const [y, m] = ym.split('.').map(Number); const dd = S.rule.dueDay || 'last'; const last = new Date(y, m + 1, 0); return dd === 'last' ? last : new Date(y, m, Math.min(+dd, last.getDate())); }
+const addY = (d, n) => { const x = new Date(d); x.setFullYear(x.getFullYear() + n); return x; };
+const addM = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
+const dayDiff = (a, b) => Math.round((a - b) / 864e5);
+function analyze() {
+  const d = S.data; if (!d) return { hh: [], real: [] };
+  const base = new Date((d.checked || todayStr()) + 'T00:00:00'), today = new Date(todayStr() + 'T00:00:00'), R = S.rule, map = {};
+  d.rows.forEach(r => (map[r.target] = map[r.target] || []).push(r));
+  const hh = Object.entries(map).map(([t, items]) => {
+    items.sort((a, b) => a.ym < b.ym ? -1 : 1); let overdue = 0, current = 0, late = 0, months = 0, oldest = null, estLate = 0;
+    items.forEach(it => { const dd = dueDate(it.ym), past = dd < base; if (past && it.charge > 0) { overdue += it.charge; months++; estLate += it.charge * dayDiff(base, dd) / 365 * (unfmt(R.lateRate) / 100); } else current += it.charge; late += it.late; if ((past && it.charge > 0) || it.late > 0) { if (!oldest || it.ym < oldest) oldest = it.ym; } });
+    const expiry = oldest ? addY(dueDate(oldest), 3) : null, logs = S.log.filter(l => l.hh === t).sort((a, b) => a.date < b.date ? -1 : 1);
+    const cert = logs.filter(l => l.act === '내용증명').map(l => l.date).pop(), certDue = cert ? addM(new Date(cert + 'T00:00:00'), 6) : null;
+    let act = '정상 (납기 전 당월분만)', lvl = 0;
+    if (months >= R.r4) { act = '지급명령 신청 검토'; lvl = 4; } else if (months >= R.r3) { act = '내용증명 (최고서)'; lvl = 3; } else if (months >= R.r2) { act = '독촉장 발송'; lvl = 2; } else if (months >= R.r1) { act = '톡독촉'; lvl = 1; } else if (late > 0) { act = '연체료 납부 안내'; lvl = 0.5; }
+    const [dong, ho] = t.split('-');
+    return { t, dong, ho, items, overdue, current, late, months, oldest, expiry, expD: expiry ? dayDiff(expiry, today) : null, cert, certDue, certD: certDue ? dayDiff(certDue, today) : null, act, lvl, logs, last: logs[logs.length - 1], estLate };
+  }).sort((a, b) => b.lvl - a.lvl || b.overdue - a.overdue || (+a.dong - +b.dong) || (+a.ho - +b.ho));
+  return { hh, real: hh.filter(h => h.months > 0 || h.late > 0), base };
+}
+
+/* ===== ③ 미납현황 ===== */
+const TH = k => `<tr><th>${k}</th><th class="num">건수</th><th class="num">부과액</th><th class="num">연체료</th><th class="num">미수합계</th><th style="width:28%"></th></tr>`;
+function bars(list, lab, key) { const mx = Math.max(1, ...list.map(x => x[key])); return list.map(x => `<tr><td>${lab(x)}</td><td class="num">${fmt(x.count)}</td><td class="num">${fmt(x.charge)}</td><td class="num">${fmt(x.late)}</td><td class="num"><b>${fmt(x.total ?? x.charge + x.late)}</b></td><td><div class="bar"><i style="width:${(x[key] / mx * 100).toFixed(1)}%"></i></div></td></tr>`).join(''); }
+function renderDash() {
+  const d = S.data; if (!d) { $('kpi').innerHTML = '<span class="muted">② 단계에서 XpERP 자료를 먼저 불러오세요.</span>'; ['byMonths', 'byDong', 'byYm', 'trend'].forEach(k => $(k).innerHTML = ''); $('kpiNote').classList.add('hidden'); return; }
+  const A = analyze(), real = A.real, hhN = unfmt(S.apt.a_hh), pr = real.filter(h => h.months > 0), tail = real.filter(h => h.months === 0 && h.late > 0);
+  const P = pr.reduce((s, h) => s + h.overdue, 0), L = real.reduce((s, h) => s + h.late, 0), maxM = Math.max(0, ...real.map(h => h.months)), minExp = real.filter(h => h.expD != null).sort((a, b) => a.expD - b.expD)[0];
+  $('baseInfo').textContent = `기준일 ${d.checked || '-'} · 부과년월 ${d.baseYm || '-'}`;
+  $('kpi').innerHTML = `<div><small>원금 체납 세대</small><b>${pr.length}세대</b><small>${hhN ? '체납률 ' + (pr.length / hhN * 100).toFixed(2) + '% (' + fmt(hhN) + '세대 중)' : '① 단지 개요에 세대수를 넣으면 체납률 표시'}</small></div>
+   <div><small>체납 원금 (납기 지난 부과액)</small><b>${fmt(P)}원</b></div>
+   <div><small>연체료 미수</small><b>${fmt(L)}원</b><small>연체료만 남은 세대 ${tail.length}</small></div>
+   <div><small>최장 원금 체납</small><b>${maxM}개월</b></div>
+   <div><small>가장 빠른 시효 만료</small><b>${minExp ? ds(minExp.expiry) : '-'}</b><small>${minExp ? minExp.t + ' · D-' + minExp.expD : ''}</small></div>
+   ${d.summary?.total ? `<div><small>XpERP 미수합계 (당월분 포함)</small><b>${fmt(d.summary.total.sum)}원</b><small>${fmt(d.summary.total.count)}세대</small></div>` : ''}`;
+  $('kpiNote').classList.remove('hidden');
+  $('kpiNote').innerHTML = `<b>읽는 법</b> · XpERP "개월수"는 아직 납기 전인 당월분까지 1개월로 셉니다. 이 앱의 "원금 체납"은 관리규약 납부기한(부과월 다음 달 ${S.rule.dueDay === 'last' ? '말일' : S.rule.dueDay + '일'})이 지난 부과액만 셉니다.`;
+  const s = d.summary || {};
+  $('byMonths').innerHTML = s.byMonths ? `<table>${TH('개월수')}${bars(s.byMonths, x => x.months + '개월', 'count')}</table>` : '<span class="muted">자료 없음</span>';
+  $('byDong').innerHTML = s.byDong ? `<table>${TH('동')}${bars(s.byDong, x => /^0?999$/.test(x.dong) ? '기타' : x.dong + '동', 'charge')}</table>` : '<span class="muted">자료 없음</span>';
+  $('byYm').innerHTML = s.byYm ? `<table>${TH('부과년월')}${bars(s.byYm, x => x.ym, 'count')}</table>` : '<span class="muted">자료 없음</span>';
+  $('trend').innerHTML = S.trend.length ? `<table><tr><th>기준일</th><th class="num">원금 체납 세대</th><th class="num">체납 원금</th><th class="num">연체료</th><th class="num">XpERP 미수합계</th></tr>${S.trend.map(t => `<tr><td>${t.checked}</td><td class="num">${t.hh}</td><td class="num">${fmt(t.principal)}</td><td class="num">${fmt(t.late)}</td><td class="num">${t.total ? fmt(t.total) : '-'}</td></tr>`).join('')}</table><p class="muted" style="font-size:14px">매달 같은 시점(납기 다음 주 등)에 불러오면 추이 비교가 정확해집니다.</p>` : '';
+}
+
+/* ===== ④ 조치·시효 ===== */
+function expBadge(h) { if (h.expD == null) return ''; const c = h.expD <= 180 ? 'b-err' : h.expD <= 365 ? 'b-warn' : 'b-info'; return `<span class="badge ${c}">${ds(h.expiry)} · D-${h.expD}</span>`; }
+function renderHh() {
+  if (!S.data) { $('hhTable').innerHTML = ''; $('alerts').innerHTML = '<span class="muted">② 단계에서 XpERP 자료를 먼저 불러오세요.</span>'; return; }
+  const A = analyze(), list = $('onlyReal').checked ? A.real : A.hh, lv = h => h.lvl >= 3 ? 'b-err' : h.lvl >= 2 ? 'b-warn' : h.lvl >= 1 ? 'b-info' : 'b-ok';
+  $('hhTable').innerHTML = `<tr><th>동-호</th><th>미납 월</th><th class="num">납기 지난 원금</th><th class="num">원금 체납 개월</th><th class="num">연체료</th><th class="num">당월분(납기 전)</th><th>다음 조치</th><th>소멸시효 만료</th><th>내용증명 후 6개월</th><th>최근 조치</th></tr>` +
+    list.map(h => `<tr><td><b>${h.t}</b></td><td style="font-size:13.5px">${h.items.map(i => i.ym.slice(2)).join(', ')}</td><td class="num">${fmt(h.overdue)}</td><td class="num">${h.months}</td><td class="num">${fmt(h.late)}</td><td class="num">${fmt(h.current)}</td><td><span class="badge ${lv(h)}">${h.act}</span></td><td>${expBadge(h)}<br><small class="muted">${h.oldest || ''}월분 기준</small></td><td>${h.certDue ? `<span class="badge ${h.certD <= 30 ? 'b-err' : 'b-warn'}">${ds(h.certDue)} · D-${h.certD}</span>` : '<span class="muted">-</span>'}</td><td style="font-size:14px">${h.last ? esc(h.last.date + ' ' + h.last.act) : '<span class="muted">없음</span>'}</td></tr>`).join('');
+  const al = [];
+  A.real.forEach(h => {
+    if (h.expD != null && h.expD <= 365) al.push(`<div class="alert ${h.expD <= 180 ? 'err' : 'warn'}">⏰ <b>${h.t}</b> ${h.oldest}월분 소멸시효 ${ds(h.expiry)} 만료 (D-${h.expD}). 지급명령 등 재판상 청구나 분납 약정(채무 승인)을 검토하세요.</div>`);
+    if (h.certD != null && h.certD <= 60 && h.months > 0) al.push(`<div class="alert err">📮 <b>${h.t}</b> 내용증명(${h.cert}) 후 6개월 기한 ${ds(h.certDue)} (D-${h.certD}). 이 날까지 지급명령을 내야 시효중단 효력이 생깁니다.</div>`);
+    if (h.lvl >= 3) al.push(`<div class="alert warn">📌 <b>${h.t}</b> 원금 ${h.months}개월 체납 · ${h.act}</div>`);
+    if (S.bylaw?.repMonths && h.months >= S.bylaw.repMonths) al.push(`<div class="alert info">🗳 <b>${h.t}</b> ${h.months}개월 체납 · 이 세대가 동별 대표자라면 관리규약 ${S.bylaw.items.find(i => i.key === 'rep')?.art || ''}에 따라 선거관리위원회에 통지해야 합니다.</div>`);
+  });
+  $('alerts').innerHTML = al.length ? al.join('') : `<div class="alert ok">✅ 경보 없음 · 시효 1년 이내, 내용증명 후 기한 임박, 3개월 이상 체납 세대가 없습니다.</div>`;
+}
+$('onlyReal').addEventListener('change', renderHh);
+
+/* ===== ⑤ 문서 ===== */
+const HWPX_TPL = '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';
+function tblGrid(cols, rows) { // 셀 위치 계산
+  const nC = cols.length, occ = []; const out = [];
+  rows.forEach((r, ri) => { occ[ri] = occ[ri] || []; let ci = 0; r.forEach(cell => { const c0 = typeof cell === 'string' ? { t: cell } : cell; while (occ[ri][ci]) ci++; const cs = c0.cs || 1, rs = c0.rs || 1; for (let a = 0; a < rs; a++) { occ[ri + a] = occ[ri + a] || []; for (let b = 0; b < cs; b++) occ[ri + a][ci + b] = 1; } out.push({ ...c0, r: ri, c: ci, cs, rs }); ci += cs; }); });
+  return { nC, nR: rows.length, cells: out };
+}
+function docHTML(Bk) {
+  const e = s => esc(s).replace(/\n/g, '<br>');
+  return Bk.map(b => {
+    if (b.k === 'title') return `<h1 class="dt">${e(b.t)}</h1>`;
+    if (b.k === 'center') return `<p class="dc${b.b ? ' db' : ''}${b.big ? ' dbig' : ''}">${e(b.t)}</p>`;
+    if (b.k === 'small') return `<p class="ds">${e(b.t)}</p>`;
+    if (b.k === 'atag') return `<p class="da">${e(b.t)}</p>`;
+    if (b.k === 'blank') return '<p class="dp">&nbsp;</p>';
+    if (b.k === 'pb') return '<div class="dpb"></div>';
+    if (b.k === 'h') return `<h3 class="dh">${e(b.t)}</h3>`;
+    if (b.k === 'li') return `<p class="dl${b.lv}">${e(b.t)}</p>`;
+    if (b.k === 'p') return `<p class="dp${b.small ? ' ds' : ''}" style="text-align:${b.al === 'R' ? 'right' : 'justify'}">${e(b.t)}</p>`;
+    if (b.k === 'tbl') { const g = tblGrid(b.cols, b.rows); let h = `<table class="dtb"><colgroup>${b.cols.map(w => `<col style="width:${w}%">`).join('')}</colgroup>`; for (let r = 0; r < g.nR; r++) { h += '<tr>' + g.cells.filter(c => c.r === r).map(c => `<td colspan="${c.cs}" rowspan="${c.rs}" class="${c.hd ? 'th' : ''}" style="text-align:${c.al === 'C' ? 'center' : 'left'};${c.b ? 'font-weight:700' : ''}">${e(c.t || '')}</td>`).join('') + '</tr>'; } return h + '</table>'; }
+    return '';
+  }).join('');
+}
+const DOC_CSS = `.dt{font-size:20pt;text-align:center;margin:6px 0 10px;letter-spacing:1px}.dc{text-align:center;margin:3px 0}.db{font-weight:700}.dbig{font-size:13pt}.ds{font-size:9.5pt;color:#333;margin:2px 0}.da{font-weight:700;margin:0 0 4px}.dp{margin:3px 0;line-height:1.6}.dh{font-size:12.5pt;margin:14px 0 4px}.dl1{margin:2px 0 2px 1.2em;text-indent:-1.2em;line-height:1.6}.dl2{margin:1px 0 1px 2.6em;text-indent:-1.2em;line-height:1.55;font-size:10.5pt}.dtb{border-collapse:collapse;width:100%;margin:4px 0 6px;font-size:10pt}.dtb td{border:1px solid #000;padding:4px 6px;vertical-align:middle;line-height:1.45}.dtb td.th{background:#e8ecf2;font-weight:700}.dpb{page-break-after:always;border-top:2px dashed #b9c4d3;margin:22px 0}`;
+
+/* ---- HWPX 생성 ---- */
+const X = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+let PID = 1000, TID = 5000;
+const run = (t, cp) => `<hp:run charPrIDRef="${cp}"><hp:t>${X(t)}</hp:t></hp:run>`;
+const para = (pp, inner, pb) => `<hp:p id="${PID++}" paraPrIDRef="${pp}" styleIDRef="0" pageBreak="${pb ? 1 : 0}" columnBreak="0" merged="0">${inner}</hp:p>`;
+const TEXT_W = 48188; // A4 210mm − 좌우 여백 20mm
+function hwpxTable(b, pb) {
+  const g = tblGrid(b.cols, b.rows);
+  const cw = b.cols.map(w => Math.floor(TEXT_W * w / 100)); const RH = 1200;
+  let rowsX = '';
+  for (let r = 0; r < g.nR; r++) {
+    rowsX += '<hp:tr>' + g.cells.filter(c => c.r === r).map(c => {
+      const w = cw.slice(c.c, c.c + c.cs).reduce((a, x) => a + x, 0), h = RH * c.rs;
+      const ps = String(c.t || '').split('\n').map(l => para(c.al === 'C' ? 24 : 25, run(l, c.hd || c.b ? 12 : 11))).join('');
+      return `<hp:tc name="" header="${c.hd && r === 0 ? 1 : 0}" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="${c.hd ? 4 : 3}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${ps}</hp:subList><hp:cellAddr colAddr="${c.c}" rowAddr="${c.r}"/><hp:cellSpan colSpan="${c.cs}" rowSpan="${c.rs}"/><hp:cellSz width="${w}" height="${h}"/><hp:cellMargin left="510" right="510" top="141" bottom="141"/></hp:tc>`;
+    }).join('') + '</hp:tr>';
+  }
+  const tw = cw.reduce((a, x) => a + x, 0);
+  const tbl = `<hp:tbl id="${TID++}" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${g.nR}" colCnt="${g.nC}" cellSpacing="0" borderFillIDRef="3" noAdjust="0"><hp:sz width="${tw}" widthRelTo="ABSOLUTE" height="${RH * g.nR}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/><hp:inMargin left="510" right="510" top="141" bottom="141"/>${rowsX}</hp:tbl>`;
+  return para(20, `<hp:run charPrIDRef="7">${tbl}<hp:t/></hp:run>`, pb);
+}
+function sectionXML(Bk, tplSec) {
+  PID = 1000; TID = 5000;
+  let pb = false; const out = [];
+  for (const b of Bk) {
+    if (b.k === 'pb') { pb = true; continue; }
+    let x = '';
+    if (b.k === 'title') x = para(21, run(b.t, 9), pb);
+    else if (b.k === 'center') x = para(21, run(b.t, b.b ? 14 : 7), pb);
+    else if (b.k === 'small') x = para(20, run(b.t, 10), pb);
+    else if (b.k === 'atag') x = para(20, run(b.t, 14), pb);
+    else if (b.k === 'blank') x = para(20, run('', 7), pb);
+    else if (b.k === 'h') x = para(26, run(b.t, 13), pb);
+    else if (b.k === 'li') x = para(b.lv === 2 ? 27 : 23, run(b.t, b.lv === 2 ? 10 : 7), pb);
+    else if (b.k === 'p') x = para(b.al === 'R' ? 22 : 20, run(b.t, b.small ? 10 : 7), pb);
+    else if (b.k === 'tbl') x = hwpxTable(b, pb);
+    if (x) { out.push(x); pb = false; }
+  }
+  return tplSec.replace(/<\/hs:sec>\s*$/, out.join('') + '</hs:sec>');
+}
+async function makeHwpx(Bk, title) {
+  if (typeof JSZip === 'undefined') throw new Error('JSZip을 불러오지 못했습니다. 인터넷 연결을 확인하세요.');
+  const bin = Uint8Array.from(atob(HWPX_TPL), ch => ch.charCodeAt(0));
+  const tz = await JSZip.loadAsync(bin); 
+  const z = new JSZip(); z.file('mimetype', 'application/hwp+zip', { compression: 'STORE', createFolders: false });
+  for (const n of Object.keys(tz.files)) {
+    if (n === 'mimetype' || tz.files[n].dir) continue;
+    let s = await tz.file(n).async('string');
+    if (n === 'Contents/section0.xml') s = sectionXML(Bk, s);
+    if (n === 'Contents/content.hpf') s = s.replace(/synthetic-fixture-author/g, '관리비 체납관리 도우미 래온').replace('<opf:title/>', `<opf:title>${X(title || '')}</opf:title>`);
+    if (n === 'Preview/PrvText.txt') s = Bk.filter(b => b.t).slice(0, 30).map(b => b.t).join('\r\n');
+    z.file(n, s, { compression: 'DEFLATE', createFolders: false });
+  }
+  return z.generateAsync({ type: 'blob', mimeType: 'application/hwp+zip' });
+}
+seg('segDoc', () => S.doc.kind, v => { S.doc.kind = v; saveS(); renderDoc(); renderSelf(); });
+['docHh', 'docDue', 'docDate', 'docCur', 'feeUnit', 'feeE'].forEach(k => $(k).addEventListener('change', () => { S.doc[k] = $(k).type === 'checkbox' ? $(k).checked : $(k).value; saveS(); renderDoc(); renderSelf(); }));
+['docName', 'docAddr'].forEach(k => $(k).addEventListener('input', () => renderDoc()));
+function stampFee(v) { let f = v < 1e7 ? v * 0.005 : v < 1e8 ? v * 0.0045 + 5000 : v < 1e9 ? v * 0.004 + 55000 : v * 0.0035 + 555000; f = f / 10; if ($('feeE').checked) f *= 0.9; f = Math.floor(f / 100) * 100; return Math.max(1000, f); }
+function docCtx() {
+  const A = analyze(), h = A.hh.find(x => x.t === $('docHh').value) || A.real[0]; if (!h) return null;
+  const inclCur = $('docCur').checked, items = h.items.map(i => ({ ...i, charge: (dueDate(i.ym) < A.base || inclCur) ? i.charge : 0 })).filter(i => i.charge > 0 || i.late > 0);
+  const principal = items.reduce((s, i) => s + i.charge, 0), lateSum = items.reduce((s, i) => s + i.late, 0);
+  const ap = S.apt, apt = ap.a_name || '○○아파트', R = S.rule, mgr = R.creditor === '관리주체';
+  const artLate = S.bylaw?.items.find(i => i.key === 'late'), artArr = S.bylaw?.items.find(i => i.key === 'arr');
+  return { A, h, items, principal, lateSum, total: principal + lateSum, ap, apt, mgr, R,
+    name: `${h.dong}동 ${h.ho}호 소유자`, addr: `${ap.a_addr || '(단지 주소)'} ${h.dong}동 ${h.ho}호`,
+    due: kd($('docDue').value) || '(납부기한)', date: kd($('docDate').value || todayStr()),
+    al: artLate ? `관리규약 ${artLate.art}(${artLate.title})` : '관리규약의 연체료 조항', aa: artArr ? `관리규약 ${artArr.art}(${artArr.title})` : '관리규약',
+    lateTxt: R.lateRate ? `연 ${R.lateRate}%${R.lateWay === 'ilhal' ? '의 일할 계산' : ''}` : '관리규약에서 정한',
+    cred: mgr ? `${apt} 관리주체` : `${apt} 입주자대표회의`, rep: mgr ? '관리사무소장' : '입주자대표회의 회장',
+    sent: h.logs.filter(l => /톡독촉|독촉장|전화|방문/.test(l.act)).map(l => kd(l.date) + ' ' + l.act) };
+}
+function tblBlock(c) { return { k: 'tbl', cols: [34, 22, 22, 22], rows: [[{ t: '부과년월', hd: 1, al: 'C' }, { t: '관리비', hd: 1, al: 'C' }, { t: '연체료', hd: 1, al: 'C' }, { t: '계', hd: 1, al: 'C' }]].concat(c.items.map(i => [{ t: i.ym + '월분', al: 'C' }, fmt(i.charge), fmt(i.late), fmt(i.charge + i.late)])).concat([[{ t: '합계', hd: 1, al: 'C' }, { t: fmt(c.principal), b: 1 }, { t: fmt(c.lateSum), b: 1 }, { t: fmt(c.total), b: 1 }]]) }; }
+function buildDoc() {
+  const c = docCtx(); if (!c) return [{ k: 'p', t: '② 단계에서 XpERP 자료를 먼저 불러오세요.' }];
+  const B = [], k = S.doc.kind, ap = c.ap;
+  if (k === 'notice') {
+    B.push({ k: 'title', t: '독 촉 장' }, { k: 'p', t: `수    신: ${c.h.dong}동 ${c.h.ho}호 입주자등 귀하` }, { k: 'p', t: `발 행 일: ${c.date}` }, { k: 'blank' },
+      { k: 'p', t: '평소 공동주택 관리에 협조해 주셔서 감사합니다. 귀 세대의 관리비등이 아래와 같이 미납되어 안내드립니다.' }, tblBlock(c),
+      { k: 'p', t: `위 금액을 ${c.due}까지 납부하여 주시기 바랍니다. 미납 관리비등에는 ${c.al}에 따라 ${c.lateTxt} 연체료가 가산되며, 계속 납부하지 않으시면 ${c.aa}에 따라 「민사소송법」에 따른 지급명령 신청 등 법적 절차를 진행할 수 있음을 알려드립니다.` },
+      { k: 'p', t: '이미 납부하신 경우 이 안내와 엇갈린 것이니 양해 바랍니다. 납부가 어려운 사정이 있으시면 관리사무소로 연락 주시면 분할 납부를 상의해 드립니다.' });
+    if (ap.a_acct) B.push({ k: 'p', t: `납부계좌: ${ap.a_acct}` });
+    B.push({ k: 'blank' }, { k: 'p', al: 'R', t: `${c.apt} 관리사무소장` });
+  } else if (k === 'cert') {
+    B.push({ k: 'title', t: '최 고 서' }, { k: 'center', t: '(체납 관리비등 납부 최고)' },
+      { k: 'tbl', cols: [18, 82], rows: [[{ t: '발 신 인', hd: 1, al: 'C' }, `${c.apt} 관리사무소장\n${ap.a_addr || ''} 관리사무소 (☎ ${ap.a_tel || ''})`], [{ t: '수 신 인', hd: 1, al: 'C' }, `${c.h.dong}동 ${c.h.ho}호 소유자(입주자등)\n${c.addr}`]] },
+      { k: 'h', t: '제목: 체납 관리비등 납부 최고' },
+      { k: 'li', lv: 1, t: `1. 귀하는 ${c.apt} ${c.h.dong}동 ${c.h.ho}호의 입주자등으로서 「공동주택관리법」 제23조 및 ${c.aa.replace(/\(.*\)/, '')}에 따라 관리비등을 납부할 의무가 있습니다.` },
+      { k: 'li', lv: 1, t: `2. 그러나 귀하는 ${kd(S.data?.checked)} 현재 아래와 같이 관리비등과 연체료 합계 금 ${fmt(c.total)}원을 납부하지 않았습니다.` }, tblBlock(c),
+      { k: 'li', lv: 1, t: `3. 이에 위 금액을 ${c.due}까지 납부할 것을 최고합니다. 기한까지 납부하지 않으면 별도 통지 없이 「민사소송법」에 따른 지급명령 신청 등 법적 절차를 진행할 예정이며, 미납 관리비등에는 ${c.al}에 따라 ${c.lateTxt} 연체료가 계속 가산됩니다.` });
+    if (ap.a_acct) B.push({ k: 'p', t: `납부계좌: ${ap.a_acct}` });
+    B.push({ k: 'blank' }, { k: 'p', al: 'R', t: c.date }, { k: 'p', al: 'R', t: `${c.apt} 관리사무소장` });
+  } else {
+    const sv = c.total, st = stampFee(sv), fee = unfmt($('feeUnit').value) * 2 * 4;
+    B.push({ k: 'title', t: '지 급 명 령 신 청 서' },
+      { k: 'tbl', cols: [18, 82], rows: [[{ t: '채 권 자', hd: 1, al: 'C' }, `${c.cred}\n${ap.a_addr || '(주소)'}\n대표자 ${c.rep}\n☎ ${ap.a_tel || ''}`], [{ t: '채 무 자', hd: 1, al: 'C' }, `성명: (등기사항전부증명서상 소유자)\n주소: ${c.addr}`]] },
+      { k: 'p', t: `관리비 청구 독촉사건 · 청구금액: 금 ${fmt(sv)}원` },
+      { k: 'h', t: '신 청 취 지' }, { k: 'p', t: '채무자는 채권자에게 다음 청구금액 및 독촉절차비용을 지급하라는 명령을 구합니다.' },
+      { k: 'li', lv: 1, t: `1. 금 ${fmt(sv)}원 및 이에 대하여 이 사건 지급명령 정본 송달 다음 날부터 다 갚는 날까지 연 12%의 비율로 계산한 돈` },
+      { k: 'li', lv: 1, t: `2. 독촉절차비용 금 ${fmt(st + fee)}원 (인지대 ${fmt(st)}원, 송달료 ${fmt(fee)}원)` },
+      { k: 'h', t: '신 청 이 유' },
+      { k: 'li', lv: 1, t: `1. 채권자는 ${c.apt}의 ${c.mgr ? '관리주체로서 ' + c.aa.replace(/\(.*\)/, '') + '에 따라 체납 관리비등에 대하여 지급명령을 신청할 수 있고' : '입주자대표회의이고'}, 채무자는 위 아파트 ${c.h.dong}동 ${c.h.ho}호의 구분소유자입니다.` },
+      { k: 'li', lv: 1, t: `2. 채무자는 「공동주택관리법」 제23조 및 관리규약에 따라 관리비등을 납부할 의무가 있음에도, 아래와 같이 관리비등 ${fmt(c.principal)}원과 ${c.al}에 따른 연체료 ${fmt(c.lateSum)}원, 합계 ${fmt(sv)}원을 납부하지 않았습니다.` }, tblBlock(c),
+      { k: 'li', lv: 1, t: `3. 채권자는 ${c.sent.length ? c.sent.join(', ') + '에 걸쳐' : '여러 차례'} 납부를 안내하였${c.h.cert ? `고, ${kd(c.h.cert)}자 내용증명으로 납부를 최고하였으나` : '으나'} 채무자는 지금까지 납부하지 않고 있으므로 이 신청에 이르렀습니다.` },
+      { k: 'h', t: '소 명 방 법' },
+      { k: 'li', lv: 1, t: '1. 관리규약 사본 (관리비 납부·연체료·체납자 조치 조항)' }, { k: 'li', lv: 1, t: '2. 관리비 부과·미납 내역서' }, { k: 'li', lv: 1, t: '3. 부동산 등기사항전부증명서' }, { k: 'li', lv: 1, t: '4. 독촉장 및 내용증명 사본' },
+      { k: 'li', lv: 1, t: c.mgr ? '5. 관리주체 지위 증빙 (위·수탁관리계약서, 관리사무소장 배치 신고 증명 등)' : '5. 입주자대표회의 구성 신고 증명 및 회장 선출 증빙' },
+      { k: 'blank' }, { k: 'p', al: 'R', t: c.date }, { k: 'p', al: 'R', t: `위 채권자 ${c.cred} ${c.rep} (인)` }, { k: 'blank' }, { k: 'center', b: 1, t: '○○지방법원 귀중 (채무자 주소지 관할)' },
+      { k: 'small', t: '※ 초안입니다. 인지대·송달료는 추정치이니 대법원 전자소송(ecfs.scourt.go.kr)에서 확인하세요. 신청은 채권자(대표자)가 직접 합니다.' });
+  }
+  return B;
+}
+const docTitle = () => ({ notice: '독촉장', cert: '최고서', order: '지급명령신청서' }[S.doc.kind] || '문서');
+function renderDoc() {
+  const A = analyze(); const v = $('docHh').value || S.doc.docHh;
+  $('docHh').innerHTML = A.real.map(h => `<option value="${h.t}">${h.t} · ${h.act} · ${fmt(h.overdue + h.late)}원</option>`).join('') || '<option value="">체납 세대 없음</option>'; if (v && A.real.some(h => h.t === v)) $('docHh').value = v;
+  $('logHh').innerHTML = $('docHh').innerHTML;
+  document.querySelectorAll('.o-order').forEach(e => e.classList.toggle('hidden', S.doc.kind !== 'order'));
+  $('docPrev').innerHTML = docHTML(buildDoc());
+}
+const fileBase = () => `${docTitle()}_${$('docHh').value || ''}_${todayStr()}`.replace(/[\\/:*?"<>|\s]+/g, '_');
+const dl = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
+const printHTML = () => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(docTitle())}</title><style>@page{size:A4;margin:20mm 20mm 18mm}body{font-family:"Batang","바탕","AppleMyungjo","Noto Serif KR",serif;font-size:11pt;color:#000}${DOC_CSS}.dpb{border:0;margin:0}</style></head><body>${docHTML(buildDoc())}</body></html>`;
+$('btnHwpx').addEventListener('click', async () => { try { $('g_msg').innerHTML = '<div class="alert info">만드는 중…</div>'; const b = await makeHwpx(buildDoc(), docTitle()); dl(b, fileBase() + '.hwpx'); $('g_msg').innerHTML = `<div class="alert ok">✅ ${esc(fileBase())}.hwpx 를 내려받았습니다. 한글에서 열어 마무리하세요.</div>`; } catch (e) { $('g_msg').innerHTML = `<div class="alert err">HWPX 만들기 실패: ${esc(e.message)}</div>`; } });
+$('btnHtml').addEventListener('click', () => dl(new Blob([printHTML()], { type: 'text/html;charset=utf-8' }), fileBase() + '.html'));
+$('btnPdf').addEventListener('click', () => { const w = window.open('', '_blank'); if (!w) { $('g_msg').innerHTML = '<div class="alert warn">팝업이 막혔습니다. 주소창 오른쪽에서 팝업을 허용한 뒤 다시 누르세요.</div>'; return; } w.document.write(printHTML()); w.document.close(); setTimeout(() => w.print(), 400); });
+
+/* ===== ⑥ 자가진단 ===== */
+const MAN = [['owner', '채무자를 등기사항전부증명서의 현재 소유자로 확인했다 (임차인 아님)', '공동주택관리법 제23조 · 관리규약'], ['transfer', '체납 기간 중 매매·경매로 소유자가 바뀌지 않았다 (바뀌었다면 전 소유자 체납분 중 공용부분만 새 소유자에게 승계)', '대법원 2001다8677'], ['insolv', '채무자가 개인회생·파산 절차 중이 아니다 (진행 중이면 개별 청구가 금지·중지될 수 있음)', '채무자회생법 제593조·제600조'], ['rep', '채무자가 동별 대표자·선거관리위원이 아니다 (해당되면 규약에 따른 통지)', '관리규약 체납자 조치 조항'], ['addr', '채무자 주소(주민등록 또는 실거주지)를 확인했다 (송달 불능이면 지급명령 불가)', '민사소송법 제462조 단서'], ['vote', '지급명령 신청 비용 지출 근거(관리규약·입대의 의결)를 확인했다', '관리규약 잡수입·비용 조항']];
+function autoChecks() {
+  const c = docCtx(), R = []; if (!c) return R; const add = (lv, m, l) => R.push([lv, m, l]); const h = c.h, k = S.doc.kind;
+  if (h.expD != null && h.expD < 0) add('err', `${h.oldest}월분은 소멸시효(${ds(h.expiry)})가 지났습니다. 청구하면 채무자가 시효 완성을 주장할 수 있습니다. 해당 월은 빼고 청구하세요.`, '민법 제163조제1호');
+  else if (h.expD != null && h.expD <= 365) add('warn', `${h.oldest}월분 시효 만료까지 ${h.expD}일 남았습니다. 내용증명보다 지급명령 등 재판상 청구를 먼저 검토하세요.`, '민법 제168조·제174조');
+  else if (h.expD != null) add('ok', `가장 오래된 ${h.oldest}월분 시효 만료일 ${ds(h.expiry)} (D-${h.expD})`, '민법 제163조제1호');
+  if (h.cert) add(h.certD < 0 ? 'err' : h.certD <= 30 ? 'warn' : 'ok', h.certD < 0 ? `내용증명(${h.cert}) 후 6개월이 지나 최고의 시효중단 효력이 없어졌습니다.` : `내용증명(${h.cert}) 후 6개월 기한 ${ds(h.certDue)}까지 지급명령 신청 필요 (D-${h.certD})`, '민법 제174조');
+  if (k === 'order') {
+    if (S.doc.kind === 'order') add('warn', '지급명령은 법원에 낼 때 채무자 성명이 필요합니다. 신청 직전에 등기사항전부증명서(인터넷등기소)로 소유자 성명·주소를 확인해 전자소송 화면에 넣으세요. 앱에는 넣지 않습니다.', '민사소송법 제462조');
+
+    if (S.bylaw?.creditor) add(S.bylaw.creditor === S.rule.creditor ? 'ok' : 'err', S.bylaw.creditor === S.rule.creditor ? `신청인(${S.rule.creditor})이 관리규약 체납 조치 주체와 같습니다.` : `관리규약은 ${S.bylaw.creditor}가 지급명령을 신청하도록 정하고 있는데 신청인이 ${S.rule.creditor}로 되어 있습니다.`, c.aa);
+    else add('warn', '관리규약을 올리지 않아 지급명령 신청 주체(관리주체/입대의)를 확인하지 못했습니다.', '관리규약');
+    if (!c.sent.length && !h.cert) add('warn', '독촉 이력이 없습니다. 관리규약상 독촉장 발부 후 지급명령을 신청하는 것이 원칙입니다. 📒 실행·이력에 기록하세요.', c.aa);
+    if (c.total <= 3e7) add('ok', `청구금액 ${fmt(c.total)}원 · 3,000만원 이하로 소액사건심판(소액심판청구)도 선택할 수 있습니다.`, '소액사건심판규칙 제1조의2');
+    add('warn', '신청취지의 연 12% 지연손해금과 관리규약 연체료가 같은 기간에 겹치지 않는지 확인하세요 (연체료는 기준일까지만 넣고, 그 뒤는 법정이율).', '소송촉진법 제3조 · ' + c.al);
+  }
+  if (!$('docCur').checked) add('ok', '납기 전 당월분은 청구금액에서 뺐습니다.', '관리규약 납부기한');
+  else add('warn', '납기 전 당월분이 포함되어 있습니다. 납기가 지나지 않은 금액은 체납이 아닙니다.', '관리규약 납부기한');
+  const x = S.data?.lateRule?.rate, b = S.bylaw?.lateRate; if (x && b) add(+x === +b ? 'ok' : 'err', +x === +b ? `XpERP 연체료율(연 ${x}%)이 관리규약(연 ${b}%)과 같습니다.` : `XpERP 연체료율(연 ${x}%)이 관리규약(연 ${b}%)과 다릅니다. XpERP 연체율 설정을 먼저 바로잡으세요.`, c.al);
+  if (h.estLate > 0) add('ok', `참고: 규약 방식으로 계산한 기준일까지 연체료는 약 ${fmt(h.estLate)}원입니다 (XpERP는 다음 부과 때 반영).`, c.al);
+  if (S.bylaw?.lateCost) add('ok', '관리규약상 연체 가산금에 독촉 비용(우편료·등기부 열람비 등)이 포함된 것으로 보므로 별도 청구하지 않습니다.', c.al);
+  return R;
+}
+function renderSelf() {
+  const c = docCtx(); $('ckFor').textContent = c ? `${c.h.t} · ${docTitle()}` : '';
+  const R = autoChecks(), ic = { err: '❌', warn: '⚠️', ok: '✅' }, ord = { err: 0, warn: 1, ok: 2 }; R.sort((a, b) => ord[a[0]] - ord[b[0]]);
+  const nE = R.filter(r => r[0] === 'err').length, nW = R.filter(r => r[0] === 'warn').length;
+  $('autoChecks').innerHTML = c ? `<p style="margin:0 0 8px"><span class="badge b-err">위반 소지 ${nE}</span> <span class="badge b-warn">확인 필요 ${nW}</span> <span class="badge b-ok">적합 ${R.length - nE - nW}</span></p><table><tbody>${R.map(([lv, m, l]) => `<tr><td style="width:36px;text-align:center">${ic[lv]}</td><td>${m}</td><td class="law">${esc(l)}</td></tr>`).join('')}</tbody></table>` : '<span class="muted">위에서 세대와 문서를 고르세요.</span>';
+  const key = c ? c.h.t : '_'; S.man[key] = S.man[key] || {};
+  $('manChecks').innerHTML = MAN.map(([id, t, l]) => `<label style="display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)"><input type="checkbox" data-man="${id}" ${S.man[key][id] ? 'checked' : ''}><span>${t} <span class="law" style="margin-left:6px">${l}</span></span></label>`).join('');
+  document.querySelectorAll('[data-man]').forEach(cb => cb.addEventListener('change', () => { S.man[key][cb.dataset.man] = cb.checked; saveS(); renderSelf(); }));
+  const nMan = MAN.filter(([id]) => !S.man[key][id]).length;
+  $('opinion').innerHTML = !c ? '' : nE ? `<div class="alert err">❌ 위반 소지 ${nE}건을 해결한 뒤 문서를 보내거나 신청하세요.</div>` : nMan ? `<div class="alert warn">⚠️ 자동 점검은 통과했습니다. 직접 확인 ${nMan}건이 남았습니다.</div>` : `<div class="alert ok">✅ 자동 점검과 직접 확인을 모두 마쳤습니다. 문서를 내려받아 날인 후 진행하세요.</div>`;
+  $('s6hint').textContent = nE ? `❌ ${nE}건 해결 필요` : '';
+  if (c) $('pReview').textContent = `공동주택 관리사무소장입니다. 아래 ${docTitle()} 초안과 사실관계를 검토해 주세요.
+검토 요청: ① 법적 요건과 누락 사항 ② 청구 금액·연체료·지연손해금 계산 ③ 소멸시효·시효중단 ④ 신청인(관리주체/입대의) 적격 ⑤ 첨부 서류 ⑥ 위험 요소와 고칠 문구
+[사실관계] 단지: ${c.apt} / 대상: ${c.h.t} / 원금 체납 ${c.h.months}개월 / 청구 원금 ${fmt(c.principal)}원, 연체료 ${fmt(c.lateSum)}원 / 가장 오래된 미납 ${c.h.oldest}월분(시효 만료 ${c.h.expiry ? ds(c.h.expiry) : '-'}) / 독촉 이력: ${c.sent.join(', ') || '없음'}${c.h.cert ? ' / 내용증명 ' + c.h.cert : ''}
+[관리규약] 납부기한: 다음 달 ${S.rule.dueDay === 'last' ? '말일' : S.rule.dueDay + '일'} / 연체료: ${c.lateTxt} / 체납 조치 주체: ${S.rule.creditor}${S.bylaw ? ' (' + (S.bylaw.items.find(i => i.key === 'arr')?.art || '') + ')' : ''}
+[앱 자동 점검] ${R.map(r => ic[r[0]] + ' ' + r[1].replace(/<[^>]+>/g, '')).join(' / ')}
+[문서 초안]
+${buildDoc().map(b => b.k === 'tbl' ? b.rows.map(r => r.map(x => typeof x === 'string' ? x : x.t).join(' | ')).join('\n') : (b.t || '')).filter(Boolean).join('\n').replace(c.name, '(채무자)').replace(c.addr, '(주소)')}`;
+}
+
+/* ===== ⑦ 실행·이력 ===== */
+function renderLog() {
+  $('t1').textContent = $('t2').textContent = (S.rule.r1 || 1) + 1; document.querySelectorAll('.artNo').forEach(e => e.textContent = S.bylaw?.items.find(i => i.key === 'late')?.art || '연체료 조항');
+  $('logTable').innerHTML = S.log.length ? `<tr><th>날짜</th><th>동-호</th><th>조치</th><th>메모</th><th></th></tr>` + S.log.slice().sort((a, b) => a.date < b.date ? 1 : -1).map(l => `<tr><td>${l.date}</td><td>${esc(l.hh)}</td><td>${esc(l.act)}</td><td>${esc(l.memo)}</td><td><button data-del="${l.id}" style="padding:2px 10px;font-size:13px">삭제</button></td></tr>`).join('') : '<tr><td class="muted">아직 기록이 없습니다.</td></tr>';
+  document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { S.log = S.log.filter(l => String(l.id) !== b.dataset.del); saveS(); renderAll(); }));
+}
+$('btnLog').addEventListener('click', () => { if (!$('logHh').value) return; S.log.push({ id: Date.now(), hh: $('logHh').value, act: $('logAct').value, date: $('logDate').value || todayStr(), memo: $('logMemo').value }); $('logMemo').value = ''; saveS(); renderAll(); });
+$('btnBackup').addEventListener('click', () => dl(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), `래온체납관리_백업_${todayStr()}.json`));
+$('btnRestore').addEventListener('click', () => $('restoreFile').click());
+$('restoreFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.rule) throw 0; S = j; saveS(); location.reload(); } catch (err) { alert('백업 파일이 아닙니다.'); } });
+$('btnReset').addEventListener('click', () => { if (confirm('이 브라우저에 저장된 체납관리 자료(단지정보·불러온 자료·이력)를 모두 지울까요? 연결 설정(OC·인증키)은 남겨 둡니다.')) { localStorage.removeItem(ST_KEY); location.reload(); } });
+
+/* ===== 시작 ===== */
+function renderAll() { refresh1(); showCheck(); renderBylaw(); renderLateCmp(); renderDash(); renderHh(); renderDoc(); renderSelf(); renderLog(); }
+$('docDate').value = S.doc.docDate || todayStr(); $('logDate').value = todayStr();
+{ const d = new Date(); d.setDate(d.getDate() + 14); $('docDue').value = S.doc.docDue || ds(d); }
+$('docCur').checked = !!S.doc.docCur;
+loadRule(); renderAll(); if (S.step > 5) S.step = 1; if (S.step && S.step > 1 && !location.hash) go(S.step);
+if (cfgLoad().oc) checkLaw();
+</script>
+
+<!-- 래온 이용 안내 -->
+<footer id="raeon-legal" style="max-width:1100px;margin:28px auto 96px;padding:16px 20px;border:1px solid #cfd5dc;border-radius:10px;background:#f7f8fa;color:#3a4148;font:15px/1.65 'Apple SD Gothic Neo','Malgun Gothic',sans-serif;box-sizing:border-box;text-align:left">
+<div style="font-weight:700;font-size:16px;color:#1c2326;margin-bottom:4px">ⓘ 이용 안내</div>
+<ul style="margin:0;padding-left:20px"><li style="margin:2px 0">이 앱은 래온(來On)이 만든 무료 도구이며, 국토교통부·K-apt·이지스엔터프라이즈(XpERP)·중앙공동주택관리지원센터·주택관리사협회의 공식 서비스가 아닙니다.</li><li style="margin:2px 0">결과물은 작성 보조용 참고자료이며 법률 자문이 아닙니다. 법령 적용과 최종 내용의 확인·책임은 사용하는 관리주체에게 있습니다.</li><li style="margin:2px 0">불러온 미납 자료·관리규약·입력값·인증키는 이 브라우저에만 저장되며 제작자에게 전송되지 않습니다. XpERP 불러오기는 소장님 PC의 Aside가 소장님 계정으로 조회하며, 성명 등 개인정보를 버린 뒤 동·호·금액만 이 앱으로 넘깁니다. 화면 구성용 라이브러리를 외부(jsDelivr)에서 불러오므로 접속 기록은 GitHub와 해당 CDN에 남을 수 있습니다.</li></ul>
+<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;color:#1f4f82">출처 · 오픈소스 · 이용 허락 보기</summary>
+<div style="margin-top:6px"><b>출처</b><ul style="margin:2px 0 8px;padding-left:20px"><li>국가법령정보센터(법제처) 법령 원문·시행일 (법령은 저작권 보호 대상이 아님, 저작권법 제7조)</li><li>단지 목록·기본정보: 공공데이터포털 국토교통부 공동주택 오픈API (사용자 본인 인증키로 직접 조회)</li><li>미납 자료: 사용자 본인 계정의 XpERP 미납집계표·미납대장 조회 결과</li><li>기준: 민법 제163조·제168조·제174조, 민사소송법 제462조, 공동주택관리법 제23조, 소송촉진 등에 관한 특례법 제3조, 각 단지 관리규약</li></ul>
+<b>오픈소스</b><ul style="margin:2px 0 8px;padding-left:20px"><li>JSZip 3.10.1 : MIT</li><li>SheetJS(xlsx-js-style) 1.2.0 : Apache-2.0</li><li>PDF.js 3.11.174 : Apache-2.0</li></ul>
+<b>이용 허락</b><div style="margin:2px 0 0 4px">누구나 무료로 사용하고 링크를 공유할 수 있으며, 앱으로 만든 결과물은 사용자의 것입니다. 소스코드·화면 구성을 허락 없이 수정·재배포하거나 영리 목적으로 쓰는 것은 허용되지 않습니다.</div></div></details>
+<div style="margin-top:8px;font-size:13px;color:#6a737c">© 2026 래온(來On) · 관리비 체납관리 도우미 래온</div>
+</footer>
+</body>
+</html>
