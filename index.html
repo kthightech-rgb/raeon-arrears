@@ -184,6 +184,14 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
   details > summary { cursor:pointer; }
   nav.stepper .st.side { margin-left:auto; border-left:2px solid var(--line); padding-left:16px; }
   nav.stepper .st.side .no { background:#fff4d6; }
+  .loadstate { display:flex; gap:14px; align-items:center; border-radius:14px; padding:16px 20px; margin:14px 0 10px; font-size:16px; }
+  .loadstate .ic { font-size:34px; line-height:1; }
+  .loadstate b { font-size:18px; }
+  .loadstate span { color:var(--sub); font-size:15px; }
+  .loadstate.done { background:#e9f7ef; border:2px solid #1e8e3e; }
+  .loadstate.wait { background:#fff8e6; border:2px dashed #e0b84a; }
+  .loadstate.flash { animation: lsflash 1.2s ease 2; }
+  @keyframes lsflash { 50% { box-shadow:0 0 0 6px rgba(30,142,62,.35); } }
 </style>
 </head>
 <body>
@@ -256,6 +264,7 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
     <div><b class="n">2</b><b>2차 인증 번호만 넣기</b><p class="muted" style="margin:6px 0">XpERP 로그인과 조회는 Aside가 합니다. 카카오 알림톡으로 온 6자리만 넣어 주세요.</p></div>
     <div><b class="n">3</b><b>자동으로 들어옴</b><p class="muted" style="margin:6px 0">이 화면에 바로 들어오고 미납집계표와 자동 검산합니다. 성명·주민번호·계좌는 가져오지 않습니다.</p></div>
   </div>
+  <div id="loadState" class="loadstate wait"></div>
   <div id="loadMsg"></div>
   <details style="margin-top:6px"><summary>백업 파일로 불러오기</summary>
     <div class="btns"><button id="btnJsonFile">래온 백업(JSON) 열기</button><input type="file" id="jsonFile" accept=".json" class="hidden"></div>
@@ -386,7 +395,7 @@ let S = JSON.parse(localStorage.getItem(ST_KEY) || '{}');
 S.apt = S.apt || {}; S.rule = S.rule || { dueDay: 'last', lateRate: '', lateWay: 'ilhal', creditor: '관리주체', r1: 1, r2: 2, r3: 3, r4: 6 }; S.log = S.log || []; S.trend = S.trend || []; S.doc = S.doc || { kind: 'notice' }; S.man = S.man || {};
 const newerData = s => s && s.data && (!S.data || String(s.data.checked || '') > String(S.data.checked || '') || (s.data.checked === S.data.checked && JSON.stringify(s.data.rows) !== JSON.stringify(S.data.rows) && (s.loadedAt || 0) > (S.loadedAt || 0)));
 const saveS = () => { try { const s = JSON.parse(localStorage.getItem(ST_KEY) || '{}'); if (newerData(s)) { S.data = s.data; S.trend = s.trend || S.trend; S.loadedFrom = s.loadedFrom; S.loadedAt = s.loadedAt; } if (!S.bylaw && s.bylaw) { S.bylaw = s.bylaw; S.rule = s.rule || S.rule; } } catch (e) {} localStorage.setItem(ST_KEY, JSON.stringify(S)); };
-function syncFromStore() { try { const s = JSON.parse(localStorage.getItem(ST_KEY) || '{}'); let ch = false; if (newerData(s)) { S.data = s.data; S.trend = s.trend || S.trend; S.loadedFrom = s.loadedFrom; S.loadedAt = s.loadedAt; ch = true; } if (!S.bylaw && s.bylaw) { S.bylaw = s.bylaw; S.rule = s.rule || S.rule; ch = true; } if (ch) { saveS(); if (typeof loadRule === 'function') loadRule(); renderAll(); } } catch (e) {} }
+function syncFromStore() { try { const s = JSON.parse(localStorage.getItem(ST_KEY) || '{}'); let ch = false; if (newerData(s)) { S.data = s.data; S.trend = s.trend || S.trend; S.loadedFrom = s.loadedFrom; S.loadedAt = s.loadedAt; ch = true; } if (!S.bylaw && s.bylaw) { S.bylaw = s.bylaw; S.rule = s.rule || S.rule; ch = true; } if (ch) { saveS(); if (typeof loadRule === 'function') loadRule(); renderAll(); const b = $('loadState'); if (b) b.classList.add('flash'); } } catch (e) {} }
 window.addEventListener('storage', e => { if (e.key === ST_KEY) syncFromStore(); });
 window.addEventListener('focus', () => syncFromStore());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromStore(); });
@@ -484,7 +493,7 @@ fromHash(); window.addEventListener('hashchange', fromHash);
 function loadData(d, srcName) {
   if (!d || !Array.isArray(d.rows)) throw new Error('rows 항목이 없습니다. 래온 자료 형식인지 확인하세요.');
   d.rows = d.rows.filter(r => r.target && r.ym).map(r => ({ target: String(r.target).replace(/\s/g, ''), ym: String(r.ym).replace('-', '.'), charge: +r.charge || 0, late: +r.late || 0 }));
-  S.data = d; S.loadedFrom = srcName; S.loadedAt = Date.now();
+  S.data = d; S.loadedFrom = srcName; S.loadedAt = Date.now(); setTimeout(() => { const b = $('loadState'); if (b) { b.classList.add('flash'); } }, 50);
   if (d.lateRule && d.lateRule.rate && !S.rule.lateRate) S.rule.lateRate = String(d.lateRule.rate);
   if (d.apt && !S.apt.a_name) { S.apt.a_name = d.apt; $('a_name').value = d.apt; }
   const A = analyze();
@@ -492,7 +501,17 @@ function loadData(d, srcName) {
   S.trend = S.trend.filter(x => x.checked !== t.checked).concat([t]).sort((a, b) => a.checked < b.checked ? -1 : 1);
   saveS(); loadRule(); renderAll();
 }
+function loadBadge() {
+  const st = document.querySelector('nav.stepper .st[data-step="2"] small'); const d = S.data;
+  const when = S.loadedAt ? new Date(S.loadedAt) : null, ts = when ? `${when.getMonth() + 1}.${when.getDate()}. ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}` : (d && d.checked) || '';
+  if (st) st.innerHTML = d ? `<span style="color:#1e8e3e;font-weight:700">✅ 불러옴 ${esc(ts.split(' ')[0])}</span>` : '<span style="color:#b26a00;font-weight:700">⬜ 아직 안 불러옴</span>';
+  const box = $('loadState'); if (!box) return;
+  box.className = 'loadstate ' + (d ? 'done' : 'wait');
+  box.innerHTML = d ? `<div class="ic">✅</div><div><b>불러오기 완료</b> · ${esc(ts)}<br><span>기준일 ${esc(d.checked || '-')} · 체납 ${new Set(d.rows.map(r => r.target)).size}세대 · 아래 검산 결과를 확인하고 <b>[다음 → 미납현황]</b>을 누르세요</span></div>`
+    : `<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>Aside에게 시킨 뒤 Aside가 "완료"라고 했는데도 이대로라면: 이 앱을 <b>Aside 브라우저</b>에서 열었는지 확인하세요. 크롬·엣지나 바탕화면에 설치한 앱 창으로 열면 자료가 들어오지 않습니다.</span></div>`;
+}
 function showCheck() {
+  loadBadge();
   const d = S.data; if (!d) { $('loadMsg').innerHTML = ''; $('go3').disabled = true; return; }
   const rowsSum = d.rows.reduce((s, r) => s + r.charge + r.late, 0), hhs = new Set(d.rows.map(r => r.target)).size, bm = d.summary?.byMonths;
   let chk;
