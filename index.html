@@ -277,7 +277,7 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
     <label>조치 단계 (원금 체납 개월)</label><div class="oneline">톡독촉 <input type="text" id="r1" class="num" style="width:50px">개월 · 독촉장 <input type="text" id="r2" class="num" style="width:50px">개월 · 내용증명 <input type="text" id="r3" class="num" style="width:50px">개월 · 지급명령 검토 <input type="text" id="r4" class="num" style="width:50px">개월 이상</div>
   </div>
 </section>
-<div class="stepnav"><button class="big" data-go="1">← 이전</button><span class="hint" id="s2hint">XpERP 자료를 불러오면 다음 단계로 갈 수 있습니다.</span><button class="pri big" id="go3">다음 → 미납현황</button></div>
+<div class="stepnav"><button class="big" data-go="1">← 이전</button><span class="hint" id="s2hint">XpERP 자료를 불러오면 다음 단계로 갈 수 있습니다. (Aside가 불러왔는데 그대로면 F5)</span><button class="pri big" id="go3">다음 → 미납현황</button></div>
 </div>
 
 <!-- ======================= 2 현황·조치 ======================= -->
@@ -384,7 +384,12 @@ const CFG_KEY = 'raeon_arrears_cfg', ST_KEY = 'raeon_arrears_state';
 const cfgLoad = () => { const own = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); if (own.oc || own.key || own.kapt) return own; for (const k of ['raeon_bid_cfg', 'raeon_ltrp_cfg']) { try { const o = JSON.parse(localStorage.getItem(k) || '{}'); if (o.oc || o.key || o.kapt) return o; } catch (e) { } } return own; };
 let S = JSON.parse(localStorage.getItem(ST_KEY) || '{}');
 S.apt = S.apt || {}; S.rule = S.rule || { dueDay: 'last', lateRate: '', lateWay: 'ilhal', creditor: '관리주체', r1: 1, r2: 2, r3: 3, r4: 6 }; S.log = S.log || []; S.trend = S.trend || []; S.doc = S.doc || { kind: 'notice' }; S.man = S.man || {};
-const saveS = () => localStorage.setItem(ST_KEY, JSON.stringify(S));
+const newerData = s => s && s.data && (!S.data || String(s.data.checked || '') > String(S.data.checked || '') || (s.data.checked === S.data.checked && JSON.stringify(s.data.rows) !== JSON.stringify(S.data.rows) && (s.loadedAt || 0) > (S.loadedAt || 0)));
+const saveS = () => { try { const s = JSON.parse(localStorage.getItem(ST_KEY) || '{}'); if (newerData(s)) { S.data = s.data; S.trend = s.trend || S.trend; S.loadedFrom = s.loadedFrom; S.loadedAt = s.loadedAt; } if (!S.bylaw && s.bylaw) { S.bylaw = s.bylaw; S.rule = s.rule || S.rule; } } catch (e) {} localStorage.setItem(ST_KEY, JSON.stringify(S)); };
+function syncFromStore() { try { const s = JSON.parse(localStorage.getItem(ST_KEY) || '{}'); let ch = false; if (newerData(s)) { S.data = s.data; S.trend = s.trend || S.trend; S.loadedFrom = s.loadedFrom; S.loadedAt = s.loadedAt; ch = true; } if (!S.bylaw && s.bylaw) { S.bylaw = s.bylaw; S.rule = s.rule || S.rule; ch = true; } if (ch) { saveS(); if (typeof loadRule === 'function') loadRule(); renderAll(); } } catch (e) {} }
+window.addEventListener('storage', e => { if (e.key === ST_KEY) syncFromStore(); });
+window.addEventListener('focus', () => syncFromStore());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromStore(); });
 
 /* ===== 글자 크기 · 단계 ===== */
 function setZoom(z) { document.body.style.zoom = z; localStorage.setItem('raeon_arrears_zoom', z); document.querySelectorAll('#fsCtl button').forEach(b => b.classList.toggle('pri', b.dataset.z === String(z))); }
@@ -479,7 +484,7 @@ fromHash(); window.addEventListener('hashchange', fromHash);
 function loadData(d, srcName) {
   if (!d || !Array.isArray(d.rows)) throw new Error('rows 항목이 없습니다. 래온 자료 형식인지 확인하세요.');
   d.rows = d.rows.filter(r => r.target && r.ym).map(r => ({ target: String(r.target).replace(/\s/g, ''), ym: String(r.ym).replace('-', '.'), charge: +r.charge || 0, late: +r.late || 0 }));
-  S.data = d; S.loadedFrom = srcName;
+  S.data = d; S.loadedFrom = srcName; S.loadedAt = Date.now();
   if (d.lateRule && d.lateRule.rate && !S.rule.lateRate) S.rule.lateRate = String(d.lateRule.rate);
   if (d.apt && !S.apt.a_name) { S.apt.a_name = d.apt; $('a_name').value = d.apt; }
   const A = analyze();
