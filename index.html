@@ -179,8 +179,25 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
   .drop { border:2px dashed #9cb4d4; border-radius:14px; background:#f7fafd; padding:30px 20px; text-align:center; cursor:pointer; }
   .drop:hover, .drop.over { background:#eaf2ff; border-color:var(--pri); }
   .drop b { font-size:18px; color:var(--navy); }
-  .pill-ext { display:inline-block; margin-left:8px; padding:2px 10px; border-radius:999px; background:#fff4d6; border:1px solid #e0b84a; color:#7a5200; font-size:13.5px; font-weight:700; vertical-align:middle; }
-  .pill-ext.on { background:#e9f7ef; border-color:#1e8e3e; color:#1e6b34; }
+  /* 2단계: 확장 프로그램(처음 한 번)과 XpERP 불러오기(매달) */
+  .when { display:inline-block; margin-left:auto; padding:3px 12px; border-radius:999px; background:#e8f0fb; color:var(--pri); font-size:14px; font-weight:700; white-space:nowrap; }
+  #extCard { border:2px solid #e0b84a; background:#fffaf0; }
+  #extCard.on { border-color:#1e8e3e; background:#e9f7ef; padding-top:14px; padding-bottom:14px; }
+  .extbar { display:flex; align-items:center; gap:14px; }
+  .extbar .ic { flex:none; width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; color:#fff; background:#d99a1c; }
+  #extCard.on .when { display:none; }
+  #extCard.on .ic { background:#1e8e3e; }
+  .extbar .tx b { display:block; font-size:21px; color:#7a5200; line-height:1.35; }
+  #extCard.on .tx b { color:#14692c; }
+  .extbar .tx span { font-size:15px; color:var(--sub); }
+  .ext3 p { margin:6px 0 10px; font-size:15.5px; line-height:1.6; }
+  .btnlike { display:inline-block; padding:9px 16px; border-radius:10px; border:1px solid #b9c7da; background:#fff; color:var(--navy); font-weight:700; text-decoration:none; }
+  .btnlike.pri { background:var(--pri); border-color:var(--pri); color:#fff; }
+  .extfoot { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:12px; }
+  #xpCard { display:flex; flex-direction:column; }
+  #xpCard > * { order:3; }
+  #xpCard > h2 { order:0; }
+  #xpCard.loaded #loadState { order:1; } #xpCard.loaded #loadMsg { order:2; margin-bottom:10px; }
   details > summary { cursor:pointer; }
   nav.stepper .st.side { margin-left:auto; border-left:2px solid var(--line); padding-left:16px; }
   nav.stepper .st.side .no { background:#fff4d6; }
@@ -188,7 +205,16 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
   .loadstate .ic { font-size:34px; line-height:1; }
   .loadstate b { font-size:18px; }
   .loadstate span { color:var(--sub); font-size:15px; }
-  .loadstate.done { background:#e9f7ef; border:2px solid #1e8e3e; }
+  .loadstate.done { background:#1e7d38; border:2px solid #1e7d38; flex-wrap:wrap; padding:20px 24px; }
+  .loadstate.done.bad { background:#b45309; border-color:#b45309; }
+  .loadstate.done b, .loadstate.done span { color:#fff; }
+  .loadstate.done .ttl b { font-size:26px; }
+  .loadstate.done .ic { font-size:44px; }
+  .loadstate .figs { display:flex; gap:10px; margin-left:auto; flex-wrap:wrap; }
+  .loadstate .figs div { background:#fff; border-radius:12px; padding:8px 18px; text-align:center; }
+  .loadstate .figs span { display:block; color:var(--sub); font-size:14px; }
+  .loadstate .figs b { color:#14692c; font-size:21px; }
+  .loadstate.bad .figs b { color:#b45309; }
   .loadstate.wait { background:#fff8e6; border:2px dashed #e0b84a; }
   .loadstate.flash { animation: lsflash 1.2s ease 2; }
   @keyframes lsflash { 50% { box-shadow:0 0 0 6px rgba(30,142,62,.35); } }
@@ -253,7 +279,7 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
     <div class="form">
       <label>단지명 <span class="req">필수</span></label><div><input type="text" id="a_name" style="width:100%" placeholder="예: ○○아파트"></div>
       <label>소재지(도로명)</label><div><input type="text" id="a_addr" style="width:100%" placeholder="예: 경기도 ○○시 ○○로 00"></div>
-      <label>세대수 <span class="req">필수</span> / 동수</label><div class="oneline"><input type="text" id="a_hh" class="num" style="width:110px" placeholder="예: 460">세대 <input type="text" id="a_dong" class="num" style="width:80px" placeholder="예: 9">개동</div>
+      <label>세대수 <span class="req">필수</span> / 동수</label><div class="oneline"><input type="text" id="a_hh" class="num" style="width:110px" placeholder="예: 500">세대 <input type="text" id="a_dong" class="num" style="width:80px" placeholder="예: 9">개동</div>
       <label>관리방식 / 관리업체</label><div class="oneline"><input type="text" id="a_mgr" style="width:120px" placeholder="예: 위탁관리"><input type="text" id="a_mgrco" style="width:200px" placeholder="예: ○○관리(주)"></div>
     </div>
     <div class="form">
@@ -285,14 +311,20 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
 <div id="step2" class="hidden">
 <div class="step-hero"><div class="big">02</div><div><h2>불러오기 · 관리규약</h2><p>XpERP에 평소처럼 로그인하면 미납 자료가 저절로 들어옵니다. 관리규약에서 납부기한·연체료·체납 조치 조항을 읽어 기준에 넣습니다.</p></div></div>
 
-<section class="card">
-  <h2><span class="sn">1</span>XpERP 미납 불러오기 <span class="pill-ext" id="extPill"></span></h2>
-  <div class="coach" id="extSetup">
-    <b>처음 한 번: 크롬에 「래온 체납 불러오기」 확장 프로그램 설치</b>
-    <ol style="margin:8px 0;padding-left:22px;line-height:1.9"><li><a href="chrome-extension/raeon-arrears-chrome.zip" download><b>설치 파일(zip) 내려받기</b></a> → 받은 파일을 <b>문서</b> 폴더로 옮긴 뒤, 파일에서 오른쪽 클릭 → <b>압축 풀기</b>. (<a href="guide.html#s3" target="_blank" rel="noopener">그림으로 보기</a>)</li><li>주소창에 <b>chrome://extensions</b>를 입력하고 오른쪽 위 <b>개발자 모드</b>를 켭니다. <button id="btnExtUrl">주소 복사</button></li><li>왼쪽 위 <b>압축해제된 확장 프로그램 로드</b>를 누르고 압축을 푼 <b>raeon-arrears-chrome</b> 폴더를 고릅니다. 이 화면이 새로 열리며 제목 옆에 「설치됨」이 나오면 끝입니다. (그대로면 F5)</li></ol>
-    <span class="muted">XPERP2를 눌렀을 때 <b>XpERP가 열리는 브라우저</b>에 설치하고, 이 앱도 그 브라우저에서 여세요. 엣지라면 주소가 edge://extensions 입니다.</span>
+<section class="card" id="extCard">
+  <div class="extbar"><span class="ic" id="extIc"></span><div class="tx"><b id="extPill"></b><span id="extSub"></span></div><span class="when">처음 한 번</span></div>
+  <div id="extSetup">
+    <div class="big3 ext3">
+      <div><b class="n">1</b><b>파일 받기</b><p>받아서 <b>문서</b> 폴더로 옮깁니다.</p><a class="btnlike" href="chrome-extension/raeon-arrears-chrome.zip" download>⬇ 설치 파일 받기</a></div>
+      <div><b class="n">2</b><b>압축 풀기</b><p>파일에서 <b>오른쪽 클릭</b> → <b>압축 풀기</b></p></div>
+      <div><b class="n">3</b><b>크롬에 붙이기</b><p><b>chrome://extensions</b> 열기 → <b>개발자 모드</b> 켜기 → <b>압축해제된 확장 프로그램 로드</b> → 풀린 폴더 고르기</p><button id="btnExtUrl">주소 복사</button></div>
+    </div>
+    <div class="extfoot"><a class="btnlike pri" href="guide.html#s3" target="_blank" rel="noopener">📖 그림 보며 따라 하기</a><span class="muted">XpERP가 열리는 브라우저에 설치하세요. 설치했는데 그대로면 F5를 누릅니다.</span></div>
   </div>
-  <div class="big3">
+</section>
+<section class="card" id="xpCard">
+  <h2>XpERP 미납 불러오기 <span class="when">매달</span></h2>
+  <div class="big3" id="xpSteps">
     <div><b class="n">1</b><b>여기서 시작</b><p class="muted" style="margin:6px 0">안내 화면이 열립니다. XpERP에 이미 로그인되어 있으면 바로 가져옵니다.</p><button class="pri big" id="btnExtStart">📥 미납 불러오기</button></div>
     <div><b class="n">2</b><b>XpHUB에서 XPERP2 열고 인증</b><p class="muted" style="margin:6px 0">평소처럼 로그인하고, 카카오 알림톡으로 온 <b>6자리</b>를 넣어 [인증]을 누르세요. XpHUB를 안 쓰면 안내 화면의 [웹 화면에서 로그인하기]를 누릅니다.</p></div>
     <div><b class="n">3</b><b>자동으로 들어옴</b><p class="muted" style="margin:6px 0">조회와 검산이 끝나면 이 화면으로 돌아옵니다. 성명·주민번호·계좌는 가져오지 않습니다.</p></div>
@@ -520,9 +552,11 @@ $('go2').addEventListener('click', () => go(2));
 const EXT_LATEST = '1.2.0', extVer = () => document.documentElement.dataset.raeonExt || ''; // 확장 프로그램이 설치돼 있으면 버전을 적어 둔다
 const verNum = v => v.split('.').reduce((n, x) => n * 1000 + (+x || 0), 0);
 function renderExt() {
-  const v = extVer(), old = v && verNum(v) < verNum(EXT_LATEST), p = $('extPill');
-  p.textContent = !v ? '확장 프로그램 설치 필요' : old ? `새 버전 ${EXT_LATEST} 있음 (지금 ${v})` : '✔ 확장 프로그램 설치됨'; p.classList.toggle('on', !!v && !old);
-  $('extSetup').classList.toggle('hidden', !!v && !old); $('btnExtStart').disabled = !v;
+  const v = extVer(), old = v && verNum(v) < verNum(EXT_LATEST), ok = !!v && !old;
+  $('extCard').classList.toggle('on', ok); $('extIc').textContent = ok ? '✔' : '!';
+  $('extPill').textContent = ok ? '확장 프로그램 설치됨' : old ? '확장 프로그램 새 버전이 있습니다' : '확장 프로그램 설치 필요';
+  $('extSub').textContent = ok ? `다시 설치하지 않아도 됩니다. (버전 ${v})` : old ? `지금 ${v} → 새 버전 ${EXT_LATEST}. 받은 파일을 기존 폴더에 덮어쓰고 확장 프로그램 화면에서 ↻를 누르세요.` : '아래 1·2·3을 한 번만 하면 다음 달부터는 버튼만 누르면 됩니다.';
+  $('extSetup').classList.toggle('hidden', ok); $('btnExtStart').disabled = !v;
 }
 new MutationObserver(renderExt).observe(document.documentElement, { attributes: true, attributeFilter: ['data-raeon-ext'] }); renderExt();
 $('btnExtStart').addEventListener('click', () => { window.postMessage({ raeonExt: 'start' }, location.origin); $('extMsg').innerHTML = '<div class="alert info">XpHUB에서 <b>XPERP2</b>를 열고 인증번호를 넣으세요. 끝나면 이 화면에 자료가 들어옵니다.</div>'; });
@@ -545,17 +579,24 @@ function loadBadge() {
   const when = S.loadedAt ? new Date(S.loadedAt) : null, ts = when ? `${when.getMonth() + 1}.${when.getDate()}. ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}` : (d && d.checked) || '';
   if (st) st.innerHTML = d ? `<span style="color:#1e8e3e;font-weight:700">✅ 불러옴 ${esc(ts.split(' ')[0])}</span>` : '<span style="color:#b26a00;font-weight:700">⬜ 아직 안 불러옴</span>';
   const box = $('loadState'); if (!box) return;
-  box.className = 'loadstate ' + (d ? 'done' : 'wait');
-  box.innerHTML = d ? `<div class="ic">✅</div><div><b>불러오기 완료</b> · ${esc(ts)}<br><span>기준일 ${esc(d.checked || '-')} · 체납 ${new Set(d.rows.map(r => r.target)).size}세대 · 아래 검산 결과를 확인하고 <b>[다음 → 미납현황]</b>을 누르세요</span></div>`
-    : '<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>자료가 들어오면 이 칸이 초록색 ✅로 바뀝니다.</span></div>';
+  const c = d && checkSum(d), bad = c && c.ok === false; $('xpCard').classList.toggle('loaded', !!d);
+  box.className = 'loadstate ' + (d ? 'done' : 'wait') + (bad ? ' bad' : '');
+  box.innerHTML = d ? `<div class="ic">${bad ? '⚠️' : '✅'}</div><div class="ttl"><b>${bad ? '불러왔지만 금액이 맞지 않습니다' : '불러오기 완료'}</b><br><span>${esc(ts)} · 기준일 ${esc(d.checked || '-')}<br>${bad ? '이 자료로 문서를 만들지 말고 다시 불러오세요' : '맨 아래 [다음 → 미납현황]을 누르세요'}</span></div><div class="figs"><div><span>미납 세대</span><b>${c.hhs}세대</b></div><div><span>미납 합계</span><b>${fmt(c.rowsSum)}원</b></div><div><span>검산</span><b>${bad ? '불일치' : c.ok ? '일치' : '자료 없음'}</b></div></div>`
+    : '<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>자료가 들어오면 이 칸이 초록색으로 바뀝니다.</span></div>';
+}
+/* 세대별 합계와 미납집계표(2개월 이상)를 맞춰 본다. 집계표가 없으면 ok는 null */
+function checkSum(d) {
+  const rowsSum = d.rows.reduce((s, r) => s + r.charge + r.late, 0), hhs = new Set(d.rows.map(r => r.target)).size, bm = d.summary?.byMonths;
+  const two = (bm || []).filter(x => x.months >= 2), ts = two.reduce((s, x) => s + (x.total ?? x.charge + x.late), 0), tc = two.reduce((s, x) => s + x.count, 0);
+  return { rowsSum, hhs, bm, ts, tc, ok: bm ? ts === rowsSum && tc === hhs : null };
 }
 function showCheck() {
   loadBadge();
   const d = S.data; if (!d) { $('loadMsg').innerHTML = ''; $('go3').disabled = true; return; }
-  const rowsSum = d.rows.reduce((s, r) => s + r.charge + r.late, 0), hhs = new Set(d.rows.map(r => r.target)).size, bm = d.summary?.byMonths;
+  const { rowsSum, hhs, bm, ts, tc, ok } = checkSum(d);
   let chk;
-  if (bm) { const two = bm.filter(x => x.months >= 2), ts = two.reduce((s, x) => s + (x.total ?? x.charge + x.late), 0), tc = two.reduce((s, x) => s + x.count, 0);
-    chk = ts === rowsSum && tc === hhs ? `<div class="alert ok">✅ <b>검산 일치</b> · 세대별 합계 ${fmt(rowsSum)}원 · ${hhs}세대 = XpERP 미납집계표 2개월 이상 ${fmt(ts)}원 · ${tc}세대</div>` : `<div class="alert warn">⚠️ <b>검산 불일치</b> · 세대별 ${fmt(rowsSum)}원·${hhs}세대 / 미납집계표 2개월 이상 ${fmt(ts)}원·${tc}세대. XpERP에서 다시 불러와 보세요.</div>`; }
+  if (bm) {
+    chk = ok ? `<div class="alert ok">✅ <b>검산 일치</b> · 세대별 합계 ${fmt(rowsSum)}원 · ${hhs}세대 = XpERP 미납집계표 2개월 이상 ${fmt(ts)}원 · ${tc}세대</div>` : `<div class="alert warn">⚠️ <b>검산 불일치</b> · 세대별 ${fmt(rowsSum)}원·${hhs}세대 / 미납집계표 2개월 이상 ${fmt(ts)}원·${tc}세대. XpERP에서 다시 불러와 보세요.</div>`; }
   else chk = `<div class="alert info">미납집계표 없이 세대별 자료만 있습니다 (${fmt(rowsSum)}원 · ${hhs}세대).</div>`;
   $('loadMsg').innerHTML = `<div class="alert ok" style="margin-bottom:0">📥 <b>${esc(S.loadedFrom || '')}</b> · 기준일 ${esc(d.checked || '-')} · 부과년월 ${esc(d.baseYm || '-')} · 세대-월 ${d.rows.length}건${d.lateRule ? ` · XpERP 연체료 연 ${d.lateRule.rate}%` : ''}</div>${chk}`;
   $('go3').disabled = false; $('s2hint').textContent = '다음 단계에서 우리 단지 미납현황을 봅니다.';
