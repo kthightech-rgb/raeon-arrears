@@ -190,6 +190,10 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
   .loadstate span { color:var(--sub); font-size:15px; }
   .loadstate.done { background:#e9f7ef; border:2px solid #1e8e3e; }
   .loadstate.wait { background:#fff8e6; border:2px dashed #e0b84a; }
+  .xfer { display:flex; gap:12px; align-items:center; flex-wrap:wrap; background:#eef4ff; border:1px solid #b9cdf3; border-radius:12px; padding:12px 16px; margin:0 0 10px; font-size:15px; }
+  .xfer button { font-size:15px; font-weight:700; padding:10px 16px; border-radius:10px; border:0; background:#1d4e9e; color:#fff; cursor:pointer; }
+  .xfer .muted { font-size:14px; }
+  .xfer:empty { display:none; }
   .loadstate.flash { animation: lsflash 1.2s ease 2; }
   @keyframes lsflash { 50% { box-shadow:0 0 0 6px rgba(30,142,62,.35); } }
 </style>
@@ -197,7 +201,7 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
 <body>
 <header class="top">
   <div>
-    <h1>관리비 체납관리 도우미 래온 <span style="font-size:13px;font-weight:400;opacity:.75">v0.3</span><span style="font-size:12.5px;font-weight:400;opacity:.7;margin-left:4px">· 2026.12.22. 배포</span><a href="guide.html" target="_blank" rel="noopener" title="사용 가이드" style="display:inline-block;font-size:13px;font-weight:700;line-height:1.6;margin-left:10px;padding:1px 11px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none;vertical-align:middle;opacity:.9">사용법</a></h1>
+    <h1>관리비 체납관리 도우미 래온 <span style="font-size:13px;font-weight:400;opacity:.75">v0.4</span><span style="font-size:12.5px;font-weight:400;opacity:.7;margin-left:4px">· 2026.12.22. 배포</span><a href="guide.html" target="_blank" rel="noopener" title="사용 가이드" style="display:inline-block;font-size:13px;font-weight:700;line-height:1.6;margin-left:10px;padding:1px 11px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none;vertical-align:middle;opacity:.9">사용법</a></h1>
     <p>XpERP 미납 불러오기(Aside) · 체납현황 · 조치 단계 · 소멸시효 경보 · 독촉장·내용증명·지급명령 · 모든 자료는 이 브라우저 안에만 저장됩니다 · 결과는 참고용이며 최종 확인 책임은 관리주체에 있습니다</p>
     <div id="lawBar"><span>법령 확인: 연결 설정에서 OC를 넣으면 관련 법령 시행일을 자동 확인합니다</span></div>
   </div>
@@ -265,6 +269,7 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
     <div><b class="n">3</b><b>자동으로 들어옴</b><p class="muted" style="margin:6px 0">이 화면에 바로 들어오고 미납집계표와 자동 검산합니다. 성명·주민번호·계좌는 가져오지 않습니다.</p></div>
   </div>
   <div id="loadState" class="loadstate wait"></div>
+  <div id="xferBox" class="xfer"></div>
   <div id="loadMsg"></div>
   <details style="margin-top:6px"><summary>백업 파일로 불러오기</summary>
     <div class="btns"><button id="btnJsonFile">래온 백업(JSON) 열기</button><input type="file" id="jsonFile" accept=".json" class="hidden"></div>
@@ -509,9 +514,24 @@ function loadBadge() {
   const box = $('loadState'); if (!box) return;
   box.className = 'loadstate ' + (d ? 'done' : 'wait');
   box.innerHTML = d ? `<div class="ic">✅</div><div><b>불러오기 완료</b> · ${esc(ts)}<br><span>기준일 ${esc(d.checked || '-')} · 체납 ${new Set(d.rows.map(r => r.target)).size}세대 · 아래 검산 결과를 확인하고 <b>[다음 → 미납현황]</b>을 누르세요</span></div>`
-    : (otherBrowser() ? `<div class="ic">⚠️</div><div><b>지금 ${otherBrowser()}에서 열려 있습니다</b><br><span>XpERP 자료는 <b>Aside 브라우저</b>에서 연 이 앱으로만 들어옵니다. Aside 주소창에 <b>kthightech-rgb.github.io/raeon-arrears</b> 를 열어 쓰세요 (래온 허브에서 「관리비 체납관리 도우미」를 눌러도 됩니다).</span></div>`
+    : (otherBrowser() ? `<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>Aside가 불러온 자료는 아래 파란 칸의 <b>[📥 Aside 자료 받기]</b>로 이 창에 옮겨 옵니다.</span></div>`
     : `<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>위 순서대로 Aside에게 시키면, 완료되는 순간 이 칸이 초록색 ✅로 바뀝니다.</span></div>`);
+  renderXfer();
 }
+function renderXfer() {
+  const x = $('xferBox'); if (!x) return;
+  if (otherBrowser()) x.innerHTML = '<button id="btnXferIn">📥 Aside 자료 받기</button><span class="muted">Aside 옆 창의 래온 앱에서 <b>[📋 내 PC 앱으로 보내기]</b>를 누른 다음, 여기서 이 버튼을 누르세요.</span>';
+  else x.innerHTML = S.data ? '<button id="btnXferOut">📋 내 PC 앱으로 보내기</button><span class="muted">크롬·엣지에서 쓰는 래온 앱으로 옮기려면 이 버튼을 누르고, 그 창에서 <b>[📥 Aside 자료 받기]</b>를 누르세요.</span>' : '';
+}
+function xferCode() { return 'RAEON:' + btoa(unescape(encodeURIComponent(JSON.stringify(S.data)))); }
+function xferParse(t) { t = String(t || '').trim(); let m = t.match(/RAEON:([A-Za-z0-9+/=]+)/); if (m) return JSON.parse(decodeURIComponent(escape(atob(m[1])))); m = t.match(/#raeon=([\w-]+)/); if (m) return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); throw new Error('복사된 래온 자료가 없습니다. Aside 쪽에서 [📋 내 PC 앱으로 보내기]를 먼저 누르세요.'); }
+document.addEventListener('click', async e => {
+  const tg = e.target.closest && e.target.closest('button'); if (!tg) return;
+  if (tg.id === 'btnXferOut') { const c = xferCode(); let ok = false; try { await navigator.clipboard.writeText(c); ok = true; } catch (_) { const ta = document.createElement('textarea'); ta.value = c; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); }
+    tg.textContent = ok ? '✅ 복사됨 · 이제 내 PC 앱에서 [📥 Aside 자료 받기]' : '복사 실패 · 다시 눌러 주세요'; setTimeout(() => renderXfer(), 6000); }
+  if (tg.id === 'btnXferIn') { let t = ''; try { t = await navigator.clipboard.readText(); } catch (_) {} if (!/RAEON:|#raeon=/.test(t)) t = prompt('Aside에서 복사한 래온 자료를 여기에 붙여넣으세요 (Ctrl+V 후 확인)') || '';
+    try { loadData(xferParse(t), 'Aside → 내 PC'); go(2); } catch (err) { $('loadMsg').innerHTML = `<div class="alert err">${esc(err.message)}</div>`; } }
+});
 function showCheck() {
   loadBadge();
   const d = S.data; if (!d) { $('loadMsg').innerHTML = ''; $('go3').disabled = true; return; }
