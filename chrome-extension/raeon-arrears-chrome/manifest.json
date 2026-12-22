@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "래온 체납 불러오기",
   "description": "XpERP에 로그인하면 미납 자료(동·호·부과년월·금액)를 래온 체납관리 앱으로 옮깁니다. 조회만 합니다.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minimum_chrome_version": "111",
   "icons": {
     "16": "icon16.png",

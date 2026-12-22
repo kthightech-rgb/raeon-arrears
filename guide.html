@@ -26,7 +26,7 @@ footer{color:var(--sub);font-size:14px;text-align:center;padding:10px 20px 40px}
 @media print{nav.toc{display:none}section{break-inside:avoid-page}body{background:#fff}}
 </style>
 <style>.back{display:inline-block;margin-top:16px;background:#fff;color:#1e4fa3;border-radius:10px;padding:8px 16px;font-weight:700;text-decoration:none}.back+.back{margin-left:8px;background:transparent;color:#fff;border:1px solid #9fbbef}</style></head><body>
-<header><div class="w"><h1>관리비 체납관리 도우미<br>사용 가이드</h1><p>XpERP 미납을 Aside로 불러와 소멸시효를 경보하고, 독촉장·내용증명·지급명령 초안까지</p>
+<header><div class="w"><h1>관리비 체납관리 도우미<br>사용 가이드</h1><p>XpERP 미납을 자동으로 불러와 소멸시효를 경보하고, 독촉장·내용증명·지급명령 초안까지</p>
 <a class="back" href="./">앱 열기</a><a class="back" href="/">래온 허브로</a></div></header>
 <nav class="toc"><b>목차</b><ol>
 <li><a href="#s1">왜 필요한가</a></li><li><a href="#s2">앱 한눈에 보기·준비물</a></li><li><a href="#s3">1 단지·연결</a></li><li><a href="#s4">2 불러오기·관리규약</a></li>
@@ -36,14 +36,14 @@ footer{color:var(--sub);font-size:14px;text-align:center;padding:10px 20px 40px}
 <section id="s1"><h2><span class="n">1</span>왜 필요한가</h2>
 <p>관리비 체납은 <b>각 달 납기 다음 날부터 3년</b>이 지나면 소멸시효가 완성되어 받을 수 없게 됩니다. 톡독촉·독촉장만으로는 시효가 멈추지 않고, 내용증명을 보냈다면 <b>6개월 안에</b> 지급명령 등 재판상 청구를 해야 합니다.</p>
 <p>이 앱은 XpERP 미납 자료를 불러와 <b>누가 · 얼마나 · 언제까지</b>를 정리하고, 다음 조치와 시효 만료일을 알려 주며, 독촉장·내용증명·지급명령신청서 초안(한글 HWPX)을 만들어 줍니다.</p>
-<div class="flow"><div>단지·연결<small>K-apt 자동 채우기</small></div><div>불러오기<small>Aside · 관리규약</small></div><div>미납현황<small>시효 경보</small></div><div>문서·점검<small>한글·PDF</small></div><div>📒 이력<small>한 일 기록</small></div></div>
+<div class="flow"><div>단지·연결<small>K-apt 자동 채우기</small></div><div>불러오기<small>XpERP · 관리규약</small></div><div>미납현황<small>시효 경보</small></div><div>문서·점검<small>한글·PDF</small></div><div>📒 이력<small>한 일 기록</small></div></div>
 <div class="law"><b>§</b>민법 제163조제1호(3년 단기소멸시효), 제168조(시효중단), 제174조(최고 후 6개월), 민사소송법 제462조(지급명령), 공동주택관리법 제23조, 각 단지 관리규약(납부기한·연체료·체납자 조치).</div>
 </section>
 
 <section id="s2"><h2><span class="n">2</span>앱 한눈에 보기·준비물</h2>
 <p>주소: <a href="https://kthightech-rgb.github.io/raeon-arrears/">https://kthightech-rgb.github.io/raeon-arrears/</a> (래온 허브 → 「관리비 체납관리 도우미」 카드)</p>
 <table><tr><th>구분</th><th>준비물</th><th>없으면?</th></tr>
-<tr><td><b>필수</b></td><td><b>Aside 브라우저</b>와 소장님 XpERP 계정 (2차 인증 휴대폰)</td><td>XpERP 자료를 불러올 수 없음 (백업 파일로만 열기)</td></tr>
+<tr><td><b>필수</b></td><td><b>크롬(또는 엣지)</b>과 「래온 체납 불러오기」 확장 프로그램, 소장님 XpERP 계정 (2차 인증 휴대폰)</td><td>XpERP 자료를 불러올 수 없음 (백업 파일로만 열기)</td></tr>
 <tr><td><b>필수</b></td><td>우리 단지 관리규약 파일 (한글·워드·PDF)</td><td>납부기한 말일·연 10%로 가정해 계산</td></tr>
 <tr><td>선택</td><td>공공데이터포털 인증키, 국가법령정보 OC</td><td>단지 개요 직접 입력, 법령 원문 조회 안 됨</td></tr></table>
 <div class="tip"><b>✔</b>모든 자료는 이 PC 브라우저에만 저장됩니다. 체납자 성명·주민번호·계좌는 가져오지도, 입력하지도 않고 <b>동·호와 금액</b>만 씁니다.</div>
@@ -56,13 +56,18 @@ footer{color:var(--sub);font-size:14px;text-align:center;padding:10px 20px 40px}
 </section>
 
 <section id="s4"><h2><span class="n">4</span>2 불러오기·관리규약</h2>
-<h3>XpERP 미납 불러오기 <span class="btn" style="background:#fff4d6;color:#7a5200">Aside 필요</span></h3>
-<div class="step"><b>0</b><div><b>처음 한 번만</b> — 2단계의 「Aside에 체납 불러오기 스킬 설치」를 펼쳐 스킬 파일을 내려받고, Aside의 <b>Settings › Capabilities › Skills › Import</b>로 넣습니다.</div></div>
-<div class="step"><b>1</b><div><span class="btn">📋 불러오기 시작</span>을 누릅니다 → "우리 아파트 체납 불러와줘"가 복사됩니다. 클립보드 권한을 물으면 <b>허용</b>하세요.</div></div>
-<div class="step"><b>2</b><div>Aside 화면 위쪽 <span class="btn g">Ask Aside</span>(또는 <b>Ctrl+E</b>)를 누르면 오른쪽에 AI 입력창이 열립니다. 붙여넣기(<b>Ctrl+V</b>) → <b>Enter</b>.</div></div>
-<div class="step"><b>3</b><div>Aside가 XpERP에 로그인합니다. <b>카카오 알림톡으로 온 6자리 인증번호</b>만 3분 안에 넣어 주세요.</div></div>
-<div class="step"><b>4</b><div>Aside가 다 됐다고 하면 <b>래온 앱 창으로 돌아옵니다</b>. 자료가 저절로 들어오고 <b>✅ 검산 일치</b>(세대별 합계 = XpERP 미납집계표)가 표시되면 끝입니다.</div></div>
-<div class="warn"><b>!</b>XpERP에는 평소처럼 조회 이력이 남습니다. Aside는 조회만 하고 발송·저장 버튼은 누르지 않습니다.</div>
+<h3>처음 한 번: 확장 프로그램 설치</h3>
+<div class="step"><b>1</b><div>2단계 화면의 <span class="btn g">설치 파일(zip) 내려받기</span>를 누르고, 압축을 풀어 <b>지우지 않을 폴더</b>(예: 문서)에 둡니다.</div></div>
+<div class="step"><b>2</b><div>크롬 주소창에 <b>chrome://extensions</b>를 입력하고 오른쪽 위 <b>개발자 모드</b>를 켭니다. (엣지는 edge://extensions)</div></div>
+<div class="step"><b>3</b><div><b>압축해제된 확장 프로그램을 로드합니다</b>를 누르고 <b>raeon-arrears-chrome</b> 폴더를 고릅니다.</div></div>
+<div class="step"><b>4</b><div>래온 체납 앱에서 <b>F5</b>를 누릅니다. 2단계 제목 옆에 <b>✔ 확장 프로그램 설치됨</b>이 보이면 끝입니다.</div></div>
+<h3>XpERP 미납 불러오기</h3>
+<div class="step"><b>1</b><div>2단계의 <span class="btn">📥 미납 불러오기</span>를 누릅니다. XpERP에 이미 로그인되어 있으면 바로 가져옵니다.</div></div>
+<div class="step"><b>2</b><div>평소처럼 <b>XpHUB</b>에 로그인하고 「프로그램」에서 <b>XPERP2</b>를 누릅니다.</div></div>
+<div class="step"><b>3</b><div>열린 화면에 <b>카카오 알림톡으로 온 6자리 인증번호</b>를 넣고 [인증]을 누릅니다.</div></div>
+<div class="step"><b>4</b><div>자료가 저절로 들어오고 <b>✅ 검산 일치</b>(세대별 합계 = XpERP 미납집계표)가 표시되면 끝입니다.</div></div>
+<div class="warn"><b>!</b>XpERP에는 평소처럼 조회 이력이 남습니다. 확장 프로그램은 시작 버튼을 눌렀을 때만 조회하고, XpERP 자료를 바꾸지 않으며, 비밀번호와 인증번호를 다루지 않습니다.</div>
+<div class="tip"><b>✔</b>Aside 브라우저를 쓰신다면 2단계 아래쪽 「다른 방법: Aside AI에게 시키기」로도 불러올 수 있습니다.</div>
 <h3>관리규약 파일</h3>
 <div class="step"><b>1</b><div>점선 상자를 눌러 고르거나 파일을 끌어다 놓습니다. <b>한글 원본(.hwp/.hwpx)</b>이 가장 정확합니다.</div></div>
 <div class="step"><b>2</b><div>납부기한·연체료·체납자 조치·동별 대표자 체납·사용료 체납·분할 납부 순서·소송 비용 재원·승계 8개 항목을 찾아 표로 보여 주고, <b>기준</b>에 자동 반영합니다. ⚠️ 항목은 「원문 보기」로 확인하세요.</div></div>
@@ -93,8 +98,9 @@ footer{color:var(--sub);font-size:14px;text-align:center;padding:10px 20px 40px}
 
 <section id="s8"><h2><span class="n">8</span>자주 묻는 질문·주의사항</h2>
 <table><tr><th>이럴 때</th><th>이렇게</th></tr>
-<tr><td>돌아왔는데 자료가 안 들어옴</td><td>2단계의 「📥 Aside 자료 받기」를 누르세요. 주소창 왼쪽 아이콘(설치한 앱은 오른쪽 위 ⋮ › 앱 정보)에서 클립보드를 「허용」으로 바꾸면 다음부터 저절로 들어옵니다.</td></tr>
-<tr><td>2차 인증 화면이 안 보임</td><td>Aside 채팅 옆에 XpERP 화면이 열립니다. 3분이 지났으면 「알림톡 재발송」을 누르세요.</td></tr>
+<tr><td>「확장 프로그램 설치 필요」가 그대로임</td><td>설치한 뒤 앱에서 F5를 누르세요. 크롬에 설치했다면 앱도 크롬에서 열어야 합니다.</td></tr>
+<tr><td>오른쪽 아래 상자에 ❌가 나옴</td><td>「다시 시도」를 누르세요. 계속되면 「오류 내용 복사」를 눌러 래온에 보내 주세요. 개인정보는 들어 있지 않습니다.</td></tr>
+<tr><td>인증했는데 상자가 그대로임</td><td>상자의 「지금 가져오기」를 누르세요. 설치 전에 열어 둔 XpERP 탭이면 F5를 한 번 누릅니다.</td></tr>
 <tr><td>「검산 불일치」</td><td>XpERP에서 같은 날 수납이 반영되는 중일 수 있습니다. 잠시 뒤 다시 불러오세요.</td></tr>
 <tr><td>관리규약 항목이 ⚠️</td><td>「원문 보기」로 조문을 확인하고 기준 칸을 직접 고치세요. 스캔 PDF는 읽지 못하니 한글 원본을 올리세요.</td></tr>
 <tr><td>한글 파일이 안 열림</td><td>한글 2014 이후 버전이 필요합니다. <span class="btn g">HTML</span> 원본을 한글로 열어도 됩니다.</td></tr>
@@ -104,7 +110,7 @@ footer{color:var(--sub);font-size:14px;text-align:center;padding:10px 20px 40px}
 
 <section id="s9"><h2><span class="n">9</span>체크리스트·핵심 요약</h2>
 <ul class="chk"><li>K-apt로 단지 정보(세대수)를 채웠다</li><li>관리규약을 올려 납부기한·연체료를 확인했다</li><li>매달 납기 다음 날 이후 체납을 불러왔고 ✅ 검산 일치를 확인했다</li><li>시효 1년 이내 세대가 있으면 지급명령을 먼저 검토했다</li><li>내용증명 전 등기부로 소유자·주소를 확인했다</li><li>내용증명 날짜를 📒 이력에 적고 6개월 기한을 챙겼다</li><li>지급명령 비용 집행을 입대의에 보고했다</li><li>백업 파일을 보관했다</li></ul>
-<div class="sum"><div><b>Aside로 한 번에</b>인증번호 6자리만 넣으면 미납 자료가 들어옴</div><div><b>시효 3년</b>독촉만으로는 안 멈춤 · 내용증명 후 6개월</div><div><b>문서는 한글로</b>동·호로만 작성 · 성명은 신청 때</div><div><b>실행은 직접</b>발송·신청은 소장님이</div></div>
+<div class="sum"><div><b>자동 불러오기</b>인증번호 6자리만 넣으면 미납 자료가 들어옴</div><div><b>시효 3년</b>독촉만으로는 안 멈춤 · 내용증명 후 6개월</div><div><b>문서는 한글로</b>동·호로만 작성 · 성명은 신청 때</div><div><b>실행은 직접</b>발송·신청은 소장님이</div></div>
 </section>
 </main>
 <footer>래온(來On) 업무 자동화 · 관리비 체납관리 도우미 사용 가이드 · 2026. 12. 22. 기준</footer>

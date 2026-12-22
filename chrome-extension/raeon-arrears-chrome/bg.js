@@ -37,6 +37,12 @@ async function deliver(data) {
   await show(tab);
 }
 
+/* 설치·업데이트 직후: 열려 있는 래온 체납 앱을 새로 열어 「설치됨」이 바로 보이게 한다 (앱 자료는 저장돼 있음). 없으면 앱을 연다. */
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  const tabs = await chrome.tabs.query({ url: APP_TABS });
+  for (const t of tabs) await chrome.tabs.reload(t.id);
+  if (reason === 'install' && !tabs.length) await chrome.tabs.create({ url: APP });
+});
 chrome.action.onClicked.addListener(start);
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   const from = sender.url || '';

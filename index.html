@@ -163,7 +163,6 @@ nav.stepper .wrap { grid-template-columns:repeat(7,1fr); }
 .prompt { background:#ffd84d; border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; margin:10px 0; }
 .prompt pre { margin:0; flex:1; white-space:pre-wrap; font-family:inherit; font-size:14.5px; color:#1d2329; max-height:220px; overflow:auto; }
 .prompt button { background:#1d2329; color:#fff; border:0; font-weight:700; flex:none; }
-.bmk { display:inline-block; background:#ffd84d; color:#1d2329 !important; font-weight:800; padding:9px 18px; border-radius:999px; border:2px dashed #b38f00; text-decoration:none; cursor:grab; font-size:16px; }
 .bar { height:20px; background:#e8f0fb; border-radius:6px; min-width:2px; }
 .bar i { display:block; height:100%; background:var(--pri); border-radius:6px; }
 .sumgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
@@ -180,7 +179,8 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
   .drop { border:2px dashed #9cb4d4; border-radius:14px; background:#f7fafd; padding:30px 20px; text-align:center; cursor:pointer; }
   .drop:hover, .drop.over { background:#eaf2ff; border-color:var(--pri); }
   .drop b { font-size:18px; color:var(--navy); }
-  .pill-aside { display:inline-block; margin-left:8px; padding:2px 10px; border-radius:999px; background:#fff4d6; border:1px solid #e0b84a; color:#7a5200; font-size:13.5px; font-weight:700; vertical-align:middle; }
+  .pill-ext { display:inline-block; margin-left:8px; padding:2px 10px; border-radius:999px; background:#fff4d6; border:1px solid #e0b84a; color:#7a5200; font-size:13.5px; font-weight:700; vertical-align:middle; }
+  .pill-ext.on { background:#e9f7ef; border-color:#1e8e3e; color:#1e6b34; }
   details > summary { cursor:pointer; }
   nav.stepper .st.side { margin-left:auto; border-left:2px solid var(--line); padding-left:16px; }
   nav.stepper .st.side .no { background:#fff4d6; }
@@ -201,8 +201,8 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
 <body>
 <header class="top">
   <div>
-    <h1>관리비 체납관리 도우미 래온 <span style="font-size:13px;font-weight:400;opacity:.75">v0.5</span><span style="font-size:12.5px;font-weight:400;opacity:.7;margin-left:4px">· 2026.12.22. 배포</span><a href="guide.html" target="_blank" rel="noopener" title="사용 가이드" style="display:inline-block;font-size:13px;font-weight:700;line-height:1.6;margin-left:10px;padding:1px 11px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none;vertical-align:middle;opacity:.9">사용법</a></h1>
-    <p>XpERP 미납 불러오기(Aside) · 체납현황 · 조치 단계 · 소멸시효 경보 · 독촉장·내용증명·지급명령 · 모든 자료는 이 브라우저 안에만 저장됩니다 · 결과는 참고용이며 최종 확인 책임은 관리주체에 있습니다</p>
+    <h1>관리비 체납관리 도우미 래온 <span style="font-size:13px;font-weight:400;opacity:.75">v0.6</span><span style="font-size:12.5px;font-weight:400;opacity:.7;margin-left:4px">· 2026.12.22. 배포</span><a href="guide.html" target="_blank" rel="noopener" title="사용 가이드" style="display:inline-block;font-size:13px;font-weight:700;line-height:1.6;margin-left:10px;padding:1px 11px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none;vertical-align:middle;opacity:.9">사용법</a></h1>
+    <p>XpERP 미납 자동 불러오기 · 체납현황 · 조치 단계 · 소멸시효 경보 · 독촉장·내용증명·지급명령 · 모든 자료는 이 브라우저 안에만 저장됩니다 · 결과는 참고용이며 최종 확인 책임은 관리주체에 있습니다</p>
     <div id="lawBar"><span>법령 확인: 연결 설정에서 OC를 넣으면 관련 법령 시행일을 자동 확인합니다</span></div>
   </div>
   <div id="fsCtl">글자 <button data-z="0.9">작게</button><button data-z="1">보통</button><button data-z="1.15">크게</button><button data-z="1.3">아주 크게</button></div>
@@ -259,20 +259,28 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
 
 <!-- ======================= STEP 2 ======================= -->
 <div id="step2" class="hidden">
-<div class="step-hero"><div class="big">02</div><div><h2>불러오기 · 관리규약</h2><p>Aside가 XpERP에서 미납 자료를 불러오고(2차 인증 번호만 직접 입력), 관리규약에서 납부기한·연체료·체납 조치 조항을 읽어 기준에 넣습니다.</p></div></div>
+<div class="step-hero"><div class="big">02</div><div><h2>불러오기 · 관리규약</h2><p>XpERP에 평소처럼 로그인하면 미납 자료가 저절로 들어옵니다. 관리규약에서 납부기한·연체료·체납 조치 조항을 읽어 기준에 넣습니다.</p></div></div>
 
 <section class="card">
-  <h2><span class="sn">1</span>XpERP 미납 불러오기 <span class="pill-aside">Aside 필요</span></h2>
-  <div class="big3">
-    <div><b class="n">1</b><b>여기서 시작</b><p class="muted" style="margin:6px 0">버튼을 누르면 Aside에게 시킬 문구가 복사됩니다. 클립보드 권한을 물으면 <b>허용</b>하세요(처음 한 번).</p><button class="pri big" id="btnAskCopy">📋 불러오기 시작</button></div>
-    <div><b class="n">2</b><b>Aside에서 붙여넣고 인증</b><p class="muted" style="margin:6px 0"><b>Ctrl+E</b> → <b>Ctrl+V</b> → <b>Enter</b>. 로그인과 조회는 Aside가 하고, 카카오 알림톡으로 온 6자리만 직접 넣습니다.</p></div>
-    <div><b class="n">3</b><b>이 창으로 돌아오기</b><p class="muted" style="margin:6px 0">Aside가 "다 됐습니다"라고 하면 이 창을 누르세요. <b>자료가 저절로 들어오고</b> 검산까지 합니다. 성명·주민번호·계좌는 가져오지 않습니다.</p></div>
+  <h2><span class="sn">1</span>XpERP 미납 불러오기 <span class="pill-ext" id="extPill"></span></h2>
+  <div class="coach" id="extSetup">
+    <b>처음 한 번: 크롬에 「래온 체납 불러오기」 확장 프로그램 설치</b>
+    <ol style="margin:8px 0;padding-left:22px;line-height:1.9"><li><a href="chrome-extension/raeon-arrears-chrome.zip" download><b>설치 파일(zip) 내려받기</b></a> → 압축을 풀어 지우지 않을 폴더(예: 문서)에 둡니다.</li><li>주소창에 <b>chrome://extensions</b>를 입력하고 오른쪽 위 <b>개발자 모드</b>를 켭니다. <button id="btnExtUrl">주소 복사</button></li><li><b>압축해제된 확장 프로그램을 로드합니다</b>를 누르고 압축을 푼 <b>raeon-arrears-chrome</b> 폴더를 고릅니다. 이 화면이 새로 열리며 제목 옆에 「설치됨」이 나오면 끝입니다. (그대로면 F5)</li></ol>
+    <span class="muted">XPERP2를 눌렀을 때 <b>XpERP가 열리는 브라우저</b>에 설치하고, 이 앱도 그 브라우저에서 여세요. 엣지라면 주소가 edge://extensions 입니다.</span>
   </div>
+  <div class="big3">
+    <div><b class="n">1</b><b>여기서 시작</b><p class="muted" style="margin:6px 0">안내 화면이 열립니다. XpERP에 이미 로그인되어 있으면 바로 가져옵니다.</p><button class="pri big" id="btnExtStart">📥 미납 불러오기</button></div>
+    <div><b class="n">2</b><b>XpHUB에서 XPERP2 열고 인증</b><p class="muted" style="margin:6px 0">평소처럼 로그인하고, 카카오 알림톡으로 온 <b>6자리</b>를 넣어 [인증]을 누르세요. XpHUB를 안 쓰면 안내 화면의 [웹 화면에서 로그인하기]를 누릅니다.</p></div>
+    <div><b class="n">3</b><b>자동으로 들어옴</b><p class="muted" style="margin:6px 0">조회와 검산이 끝나면 이 화면으로 돌아옵니다. 성명·주민번호·계좌는 가져오지 않습니다.</p></div>
+  </div>
+  <div id="extMsg"></div>
   <div id="loadState" class="loadstate wait"></div>
-  <div id="xferBox" class="xfer"></div>
   <div id="loadMsg"></div>
-  <details style="margin-top:6px"><summary>처음 한 번: Aside에 「체납 불러오기」 스킬 설치</summary>
-    <ol style="margin:8px 0;padding-left:22px;line-height:1.8"><li><a href="aside-skill/raeon-arrears-load.zip" download>스킬 파일(zip)</a>을 내려받아 압축을 풉니다.</li><li>Aside에서 <b>Settings › Capabilities › Skills › Import</b>를 누르고 <b>raeon-arrears-load</b> 폴더를 고릅니다.</li><li>XpERP 아이디·비밀번호를 Aside Vault에 저장해 두면 로그인까지 Aside가 합니다.</li></ol>
+  <details style="margin-top:6px" id="asideBox"><summary>다른 방법: Aside AI에게 시키기</summary>
+    <p style="margin:8px 0"><button id="btnAskCopy">📋 Aside 문구 복사</button> → Aside에서 <b>Ctrl+E</b> → <b>Ctrl+V</b> → <b>Enter</b> → 인증번호 6자리 입력 → "다 됐습니다"가 나오면 이 창으로 돌아오기</p>
+    <div id="xferBox" class="xfer"></div>
+    <p style="margin:8px 0 0"><b>처음 한 번: 스킬 설치</b></p>
+    <ol style="margin:4px 0 8px;padding-left:22px;line-height:1.8"><li><a href="aside-skill/raeon-arrears-load.zip" download>스킬 파일(zip)</a>을 내려받아 압축을 풉니다.</li><li>Aside에서 <b>Settings › Capabilities › Skills › Import</b>를 누르고 <b>raeon-arrears-load</b> 폴더를 고릅니다.</li></ol>
   </details>
   <details style="margin-top:6px"><summary>백업 파일로 불러오기</summary>
     <div class="btns"><button id="btnJsonFile">래온 백업(JSON) 열기</button><input type="file" id="jsonFile" accept=".json" class="hidden"></div>
@@ -325,9 +333,9 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
   <div class="scroll"><table>
   <tr><th style="width:15%">단계 · 시기</th><th style="width:22%">하는 일</th><th>소장님이 챙길 것</th><th style="width:16%">근거</th></tr>
   <tr><td><b>① 톡독촉</b><br><span class="muted">납기 지난 1개월</span></td><td>XpERP 모바일발송 › 미납독촉장 알림톡</td><td>연체료만 남은 세대 제외 · 발송 후 📒 실행·이력에 날짜 기록</td><td class="muted">관리규약 체납자 조치</td></tr>
-  <tr><td><b>② 독촉장</b><br><span class="muted">2개월</span></td><td>아래에서 [독촉장] 만들어 우편·직접 전달</td><td>발송 사본·독촉대장 보관 (나중에 지급명령 증거) · 동별 대표자가 3개월 연속 체납이면 선거관리위원회 통지</td><td class="muted">관리규약 제96조</td></tr>
+  <tr><td><b>② 독촉장</b><br><span class="muted">2개월</span></td><td>아래에서 [독촉장] 만들어 우편·직접 전달</td><td>발송 사본·독촉대장 보관 (나중에 지급명령 증거) · 동별 대표자가 3개월 연속 체납이면 선거관리위원회 통지</td><td class="muted">관리규약 <span class="artNo" data-k="arr"></span></td></tr>
   <tr><td><b>③ 내용증명</b><br><span class="muted">3개월</span></td><td>[내용증명] 만들어 우체국 내용증명 발송 (3부: 발송·보관·우체국)</td><td><b>인터넷등기소에서 등기사항전부증명서 발급</b>(약 700원)해 소유자·주소 확인 · 소유자가 살지 않으면 소유자 주소로 발송 · 영수증·사본 보관 · <b>발송 후 6개월 안에 지급명령을 내야 시효가 멈춤</b></td><td class="muted">민법 제174조</td></tr>
-  <tr><td><b>④ 지급명령 신청</b><br><span class="muted">6개월 이상 또는 시효 1년 이내</span></td><td>[지급명령신청서] 초안 확인 → 대법원 전자소송(ecfs.scourt.go.kr)에서 신청 · 채무자 주소지 관할 법원</td><td>준비물: 등기사항전부증명서, 관리규약 사본, 미납 내역서, 독촉장·내용증명 사본, 관리사무소장 배치신고 증명(또는 위·수탁계약서) · 인지대·송달료 · 비용은 잡수입 집행(관리규약 제71조)이므로 입주자대표회의에 보고 · 경매·매매로 소유자가 바뀌었거나 회생·파산 중인지 확인</td><td class="muted">민사소송법 제462조</td></tr>
+  <tr><td><b>④ 지급명령 신청</b><br><span class="muted">6개월 이상 또는 시효 1년 이내</span></td><td>[지급명령신청서] 초안 확인 → 대법원 전자소송(ecfs.scourt.go.kr)에서 신청 · 채무자 주소지 관할 법원</td><td>준비물: 등기사항전부증명서, 관리규약 사본, 미납 내역서, 독촉장·내용증명 사본, 관리사무소장 배치신고 증명(또는 위·수탁계약서) · 인지대·송달료 · 비용은 관리규약의 재원 조항(<span class="artNo" data-k="cost"></span>)을 확인하고 입주자대표회의에 보고 · 경매·매매로 소유자가 바뀌었거나 회생·파산 중인지 확인</td><td class="muted">민사소송법 제462조</td></tr>
   <tr><td><b>⑤ 송달 · 확정</b><br><span class="muted">신청 후 약 2~4주</span></td><td>법원이 채무자에게 송달 → 2주 안에 이의 없으면 확정</td><td>송달 안 되면 법원 보정명령에 따라 주소 보정 · 이의신청이 오면 일반 소송으로 넘어가니 법률구조공단(☎132) 등과 상의 · 확정되면 급여·예금 압류 등 강제집행 가능(시효 10년)</td><td class="muted">민사소송법 제468조·제474조</td></tr>
   <tr><td><b>분납 · 완납</b><br><span class="muted">언제든</span></td><td>분납 약정서 받기 · 완납 확인</td><td>분납 약정서·일부 납부는 시효를 다시 시작시킴 · 📒 실행·이력에 기록</td><td class="muted">민법 제168조</td></tr>
   </table></div>
@@ -373,7 +381,7 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
 <section class="card"><details><summary><b>XpERP에서 보내는 곳</b></summary>
   <table style="margin-top:8px"><tr><th>조치</th><th>XpERP 경로</th></tr>
   <tr><td>톡독촉</td><td>단지관리 › 모바일발송 › 미납독촉장 (연체개월 <b id="t1">2</b>~999)</td></tr>
-  <tr><td>독촉장 인쇄</td><td>수납 › 미납조회 › 독촉장,독촉대장 (연체개월 <b id="t2">2</b>~999 · 관리규약 <span class="artNo"></span>)</td></tr></table>
+  <tr><td>독촉장 인쇄</td><td>수납 › 미납조회 › 독촉장,독촉대장 (연체개월 <b id="t2">2</b>~999 · 관리규약 <span class="artNo" data-k="late"></span>)</td></tr></table>
   <p class="muted" style="font-size:14px">XpERP 연체개월은 납기 전 당월분을 1개월로 셉니다.</p>
 </details></section>
 <section class="card"><details><summary><b>백업 · 초기화</b></summary>
@@ -383,7 +391,7 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
 <div class="stepnav"><button class="big" data-go="3">← 미납현황으로</button><span class="hint">매달 납기 다음 주에 다시 불러오면 경보가 갱신됩니다.</span><span></span></div>
 </div>
 
-<div class="hidden"><select id="xpHost"><option>ags2</option></select><button id="btnXp"></button><a id="bmk" href="#"></a><button id="btnBmkCopy"></button><button id="btnXlsFile"></button><input type="file" id="xlsFile"></div>
+<div class="hidden"><button id="btnXlsFile"></button><input type="file" id="xlsFile"></div>
 </main>
 
 <script>
@@ -488,20 +496,25 @@ $('btnAptLoad').addEventListener('click', async () => {
 function refresh1() { const ok = S.apt.a_name && unfmt(S.apt.a_hh) > 0; $('go2').disabled = !ok; $('s1hint').textContent = ok ? '다음 단계에서 XpERP 미납 자료와 관리규약을 불러옵니다.' : '단지명·세대수가 채워지면 다음 단계로 갈 수 있습니다.'; }
 $('go2').addEventListener('click', () => go(2));
 
-/* ===== ② XpERP 원클릭 ===== */
-$('xpHost').value = S.xpHost || 'ags2';
-$('xpHost').addEventListener('change', () => { S.xpHost = $('xpHost').value; saveS(); });
-$('btnXp').addEventListener('click', () => { window.open(`https://${$('xpHost').value}.xperp.co.kr/main.do`, 'raeon_xperp'); });
-$('bmk').addEventListener('click', e => { e.preventDefault(); alert('이 버튼은 즐겨찾기 막대로 끌어다 놓은 뒤, XpERP 화면에서 눌러야 작동합니다.'); });
-$('btnBmkCopy').addEventListener('click', () => { navigator.clipboard.writeText($('bmk').getAttribute('href')); $('btnBmkCopy').textContent = '복사됨 · 즐겨찾기 URL 칸에 붙여넣으세요'; });
-window.addEventListener('message', e => { if (!/^https:\/\/ags\d*\.xperp\.co\.kr$/.test(e.origin)) return; if (e.data && e.data.raeon === 'arrears' && e.data.data) { try { loadData(e.data.data, 'XpERP 원클릭'); go(2); window.focus(); } catch (err) { $('loadMsg').innerHTML = `<div class="alert err">${esc(err.message)}</div>`; } } });
+/* ===== ② XpERP 불러오기: 크롬 확장 프로그램(chrome-extension/)이 조회해 아래 message로 넘긴다 ===== */
+const EXT_LATEST = '1.2.0', extVer = () => document.documentElement.dataset.raeonExt || ''; // 확장 프로그램이 설치돼 있으면 버전을 적어 둔다
+const verNum = v => v.split('.').reduce((n, x) => n * 1000 + (+x || 0), 0);
+function renderExt() {
+  const v = extVer(), old = v && verNum(v) < verNum(EXT_LATEST), p = $('extPill');
+  p.textContent = !v ? '확장 프로그램 설치 필요' : old ? `새 버전 ${EXT_LATEST} 있음 (지금 ${v})` : '✔ 확장 프로그램 설치됨'; p.classList.toggle('on', !!v && !old);
+  $('extSetup').classList.toggle('hidden', !!v && !old); $('btnExtStart').disabled = !v;
+}
+new MutationObserver(renderExt).observe(document.documentElement, { attributes: true, attributeFilter: ['data-raeon-ext'] }); renderExt();
+$('btnExtStart').addEventListener('click', () => { window.postMessage({ raeonExt: 'start' }, location.origin); $('extMsg').innerHTML = '<div class="alert info">XpHUB에서 <b>XPERP2</b>를 열고 인증번호를 넣으세요. 끝나면 이 화면에 자료가 들어옵니다.</div>'; });
+$('btnExtUrl').addEventListener('click', async () => { try { await navigator.clipboard.writeText(/Edg\//.test(navigator.userAgent) ? 'edge://extensions' : 'chrome://extensions'); $('btnExtUrl').textContent = '✔ 복사됨 · 새 탭 주소창에 붙여넣기'; } catch (e) { } });
+window.addEventListener('message', e => { if (!/^https:\/\/ags\d*\.xperp\.co\.kr$/.test(e.origin)) return; if (e.data && e.data.raeon === 'arrears' && e.data.data) { try { loadData(e.data.data, 'XpERP 자동 불러오기'); go(2); window.focus(); } catch (err) { $('loadMsg').innerHTML = `<div class="alert err">${esc(err.message)}</div>`; } } });
 function fromHash() { const m = location.hash.match(/#raeon=([\w-]+)/); if (!m) return; try { const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/'); const json = decodeURIComponent(escape(atob(b64))); history.replaceState(null, '', location.pathname + location.search); setTimeout(() => { loadData(JSON.parse(json), 'Aside · XpERP'); go(3); }, 0); } catch (e) { setTimeout(() => $('loadMsg').innerHTML = `<div class="alert err">XpERP 자료를 읽지 못했습니다: ${esc(e.message)}</div>`, 0); } }
 fromHash(); window.addEventListener('hashchange', fromHash);
 
 function loadData(d, srcName) {
   if (!d || !Array.isArray(d.rows)) throw new Error('rows 항목이 없습니다. 래온 자료 형식인지 확인하세요.');
   d.rows = d.rows.filter(r => r.target && r.ym).map(r => ({ target: String(r.target).replace(/\s/g, ''), ym: String(r.ym).replace('-', '.'), charge: +r.charge || 0, late: +r.late || 0 }));
-  sessionStorage.removeItem(WAIT_KEY); S.data = d; S.loadedFrom = srcName; S.loadedAt = Date.now(); setTimeout(() => { const b = $('loadState'); if (b) { b.classList.add('flash'); } }, 50);
+  sessionStorage.removeItem(WAIT_KEY); $('extMsg').innerHTML = ''; S.data = d; S.loadedFrom = srcName; S.loadedAt = Date.now(); setTimeout(() => { const b = $('loadState'); if (b) { b.classList.add('flash'); } }, 50);
   if (d.lateRule && d.lateRule.rate && !S.rule.lateRate) S.rule.lateRate = String(d.lateRule.rate);
   if (d.apt && !S.apt.a_name) { S.apt.a_name = d.apt; $('a_name').value = d.apt; }
   const A = analyze();
@@ -518,16 +531,16 @@ function loadBadge() {
   if (waiting()) { box.className = 'loadstate wait'; box.innerHTML = `<div class="ic">⏳</div><div><b>Aside가 불러오기를 기다리는 중</b><br><span>${otherBrowser() ? 'Aside가 다 됐다고 하면 이 창을 한 번 누르세요. 자동으로 들어옵니다. 안 들어오면 아래 <b>[📥 Aside 자료 받기]</b>를 누르세요.' : 'Aside가 조회를 마치면 이 화면이 자동으로 바뀝니다.'}</span></div>`; renderXfer(); return; }
   box.className = 'loadstate ' + (d ? 'done' : 'wait');
   box.innerHTML = d ? `<div class="ic">✅</div><div><b>불러오기 완료</b> · ${esc(ts)}<br><span>기준일 ${esc(d.checked || '-')} · 체납 ${new Set(d.rows.map(r => r.target)).size}세대 · 아래 검산 결과를 확인하고 <b>[다음 → 미납현황]</b>을 누르세요</span></div>`
-    : (otherBrowser() ? `<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>위의 <b>[📋 불러오기 시작]</b>을 누르고 순서대로 하면, 자료가 이 창으로 들어옵니다.</span></div>`
-    : `<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>위 순서대로 Aside에게 시키면, 완료되는 순간 이 칸이 초록색 ✅로 바뀝니다.</span></div>`);
+    : '<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>자료가 들어오면 이 칸이 초록색 ✅로 바뀝니다.</span></div>';
   renderXfer();
 }
 function renderXfer() {
   const x = $('xferBox'); if (!x) return;
+  if (waiting() || (!otherBrowser() && !extVer())) $('asideBox').open = true; // Aside 안에서는 스킬이 아래 버튼을 눌러야 하므로 펼쳐 둔다
   if (otherBrowser()) x.innerHTML = '<button id="btnXferIn">📥 Aside 자료 받기</button><span class="muted">자동으로 들어오지 않을 때만 누르세요.</span>';
   else x.innerHTML = S.data ? '<button id="btnXferOut">📋 내 PC 앱으로 보내기</button><span class="muted">크롬·엣지에서 쓰는 래온 앱으로 옮기려면 이 버튼을 누르고 그 창으로 돌아가세요.</span>' : '';
 }
-/* 「불러오기 시작」을 누른 뒤 1시간 동안만, 이 창으로 돌아올 때 클립보드에 래온 자료가 있는지 본다. 받으면 클립보드를 비운다. */
+/* 「Aside 문구 복사」를 누른 뒤 1시간 동안만, 이 창으로 돌아올 때 클립보드에 래온 자료가 있는지 본다. 받으면 클립보드를 비운다. */
 const ASK = '우리 아파트 체납 불러와줘', WAIT_KEY = 'raeon_arrears_wait';
 const waiting = () => Date.now() - (+sessionStorage.getItem(WAIT_KEY) || 0) < 36e5;
 let taking = false;
@@ -586,7 +599,7 @@ $('xlsFile').addEventListener('change', async e => {
 $('btnAskCopy').addEventListener('click', async () => {
   let ok = false; try { await navigator.clipboard.writeText(ASK); ok = true; } catch (e) { }
   $('btnAskCopy').textContent = ok ? '✔ 복사됨 · Aside에서 Ctrl+E → Ctrl+V → Enter' : `복사 실패 · Aside에 "${ASK}"라고 입력하세요`;
-  setTimeout(() => $('btnAskCopy').textContent = '📋 불러오기 시작', 8000);
+  setTimeout(() => $('btnAskCopy').textContent = '📋 Aside 문구 복사', 8000);
   sessionStorage.setItem(WAIT_KEY, Date.now()); loadBadge();
   /* 돌아왔을 때 자동으로 받을 수 있게, 지금(버튼을 누른 순간) 클립보드 읽기 권한을 받아 둔다 */
   if (ok && otherBrowser()) { try { await navigator.clipboard.readText(); } catch (e) { } }
@@ -941,7 +954,7 @@ ${buildDoc().map(b => b.k === 'tbl' ? b.rows.map(r => r.map(x => typeof x === 's
 
 /* ===== ⑦ 실행·이력 ===== */
 function renderLog() {
-  $('t1').textContent = $('t2').textContent = (S.rule.r1 || 1) + 1; document.querySelectorAll('.artNo').forEach(e => e.textContent = S.bylaw?.items.find(i => i.key === 'late')?.art || '연체료 조항');
+  $('t1').textContent = $('t2').textContent = (S.rule.r1 || 1) + 1; document.querySelectorAll('.artNo').forEach(e => e.textContent = S.bylaw?.items.find(i => i.key === e.dataset.k)?.art || { late: '연체료 조항', arr: '체납자 조치 조항', cost: '잡수입 집행 조항' }[e.dataset.k]);
   $('logTable').innerHTML = S.log.length ? `<tr><th>날짜</th><th>동-호</th><th>조치</th><th>메모</th><th></th></tr>` + S.log.slice().sort((a, b) => a.date < b.date ? 1 : -1).map(l => `<tr><td>${l.date}</td><td>${esc(l.hh)}</td><td>${esc(l.act)}</td><td>${esc(l.memo)}</td><td><button data-del="${l.id}" style="padding:2px 10px;font-size:13px">삭제</button></td></tr>`).join('') : '<tr><td class="muted">아직 기록이 없습니다.</td></tr>';
   document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { S.log = S.log.filter(l => String(l.id) !== b.dataset.del); saveS(); renderAll(); }));
 }
@@ -963,7 +976,7 @@ if (cfgLoad().oc) checkLaw();
 <!-- 래온 이용 안내 -->
 <footer id="raeon-legal" style="max-width:1100px;margin:28px auto 96px;padding:16px 20px;border:1px solid #cfd5dc;border-radius:10px;background:#f7f8fa;color:#3a4148;font:15px/1.65 'Apple SD Gothic Neo','Malgun Gothic',sans-serif;box-sizing:border-box;text-align:left">
 <div style="font-weight:700;font-size:16px;color:#1c2326;margin-bottom:4px">ⓘ 이용 안내</div>
-<ul style="margin:0;padding-left:20px"><li style="margin:2px 0">이 앱은 래온(來On)이 만든 무료 도구이며, 국토교통부·K-apt·이지스엔터프라이즈(XpERP)·중앙공동주택관리지원센터·주택관리사협회의 공식 서비스가 아닙니다.</li><li style="margin:2px 0">결과물은 작성 보조용 참고자료이며 법률 자문이 아닙니다. 법령 적용과 최종 내용의 확인·책임은 사용하는 관리주체에게 있습니다.</li><li style="margin:2px 0">불러온 미납 자료·관리규약·입력값·인증키는 이 브라우저에만 저장되며 제작자에게 전송되지 않습니다. XpERP 불러오기는 소장님 PC의 Aside가 소장님 계정으로 조회하며, 성명 등 개인정보를 버린 뒤 동·호·금액만 이 앱으로 넘깁니다. 화면 구성용 라이브러리를 외부(jsDelivr)에서 불러오므로 접속 기록은 GitHub와 해당 CDN에 남을 수 있습니다.</li></ul>
+<ul style="margin:0;padding-left:20px"><li style="margin:2px 0">이 앱은 래온(來On)이 만든 무료 도구이며, 국토교통부·K-apt·이지스엔터프라이즈(XpERP)·중앙공동주택관리지원센터·주택관리사협회의 공식 서비스가 아닙니다.</li><li style="margin:2px 0">결과물은 작성 보조용 참고자료이며 법률 자문이 아닙니다. 법령 적용과 최종 내용의 확인·책임은 사용하는 관리주체에게 있습니다.</li><li style="margin:2px 0">불러온 미납 자료·관리규약·입력값·인증키는 이 브라우저에만 저장되며 제작자에게 전송되지 않습니다. XpERP 불러오기는 소장님 PC의 확장 프로그램(또는 Aside)이 소장님이 로그인한 화면에서 조회하며, 성명 등 개인정보를 버린 뒤 동·호·금액만 이 앱으로 넘깁니다. 화면 구성용 라이브러리를 외부(jsDelivr)에서 불러오므로 접속 기록은 GitHub와 해당 CDN에 남을 수 있습니다.</li></ul>
 <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;color:#1f4f82">출처 · 오픈소스 · 이용 허락 보기</summary>
 <div style="margin-top:6px"><b>출처</b><ul style="margin:2px 0 8px;padding-left:20px"><li>국가법령정보센터(법제처) 법령 원문·시행일 (법령은 저작권 보호 대상이 아님, 저작권법 제7조)</li><li>단지 목록·기본정보: 공공데이터포털 국토교통부 공동주택 오픈API (사용자 본인 인증키로 직접 조회)</li><li>미납 자료: 사용자 본인 계정의 XpERP 미납집계표·미납대장 조회 결과</li><li>기준: 민법 제163조·제168조·제174조, 민사소송법 제462조, 공동주택관리법 제23조, 소송촉진 등에 관한 특례법 제3조, 각 단지 관리규약</li></ul>
 <b>오픈소스</b><ul style="margin:2px 0 8px;padding-left:20px"><li>JSZip 3.10.1 : MIT</li><li>SheetJS(xlsx-js-style) 1.2.0 : Apache-2.0</li><li>PDF.js 3.11.174 : Apache-2.0</li></ul>
