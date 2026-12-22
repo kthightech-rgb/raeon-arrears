@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "래온 체납 불러오기",
+  "description": "XpERP에 로그인하면 미납 자료(동·호·부과년월·금액)를 래온 체납관리 앱으로 옮깁니다. 조회만 합니다.",
+  "version": "1.2.0",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_title": "래온 체납 불러오기"
+  },
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.xperp.co.kr/*",
+    "https://kthightech-rgb.github.io/raeon-arrears/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.xperp.co.kr/*"
+      ],
+      "js": [
+        "grab.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle",
+      "include_globs": [
+        "https://ags*.xperp.co.kr/*"
+      ]
+    },
+    {
+      "matches": [
+        "https://*.xperp.co.kr/*"
+      ],
+      "js": [
+        "xperp.js"
+      ],
+      "run_at": "document_idle",
+      "include_globs": [
+        "https://ags*.xperp.co.kr/*"
+      ]
+    },
+    {
+      "matches": [
+        "https://kthightech-rgb.github.io/raeon-arrears/",
+        "https://kthightech-rgb.github.io/raeon-arrears/index.html"
+      ],
+      "js": [
+        "app.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
