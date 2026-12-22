@@ -84,6 +84,7 @@
     done('✅ 래온 앱을 새 탭으로 열었습니다. (체납 ' + data.rows.length + '건)', true);
   }).catch(function (e) {
     [f1, f2].forEach(function (f) { f && f.remove(); });
+    D.body.dataset.raeonErr = String(e && e.message || e);
     done('❌ 가져오지 못했습니다.<br>' + String(e && e.message || e) + '<br><small>XpERP 화면을 새로고침한 뒤 다시 눌러 보세요.</small>', false);
   });
 })();

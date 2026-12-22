@@ -4,7 +4,7 @@
 
 - 바로 쓰기: https://kthightech-rgb.github.io/raeon-arrears/
 - 단계: ① 단지·연결(K-apt 자동) ② 불러오기(Aside로 XpERP · 관리규약 HWP/HWPX/DOCX/PDF) ③ 미납현황·조치(시효 경보) ④ 문서·점검(체납 조치 절차 · 독촉장·내용증명·지급명령, 한글 HWPX·PDF) · 📒 실행·이력(별도 기록)
-- XpERP 불러오기는 **Aside가 필요합니다.** Aside에게 "우리 아파트 체납 불러와줘"라고 말하면 Aside가 XpERP에 로그인(2차 인증 번호만 직접 입력)해 조회하고, 성명·주민/사업자번호·계좌는 버린 뒤 동·호·부과년월·금액만 앱으로 넘깁니다. 조회 코드: `xperp-arrears.js`
+- XpERP 불러오기는 **Aside가 필요합니다.** 먼저 `aside-skill/raeon-arrears-load` 스킬을 Aside에 설치하세요(Settings › Capabilities › Skills › Import). Aside에게 "우리 아파트 체납 불러와줘"라고 말하면 Aside가 XpERP에 로그인(2차 인증 번호만 직접 입력)해 조회하고, 성명·주민/사업자번호·계좌는 버린 뒤 동·호·부과년월·금액만 앱으로 넘깁니다. 조회 코드: `aside-skill/raeon-arrears-load/scripts/xperp-arrears.js`
 - 기준: 민법 제163조·제168조·제174조, 민사소송법 제462조, 공동주택관리법 제23조, 소송촉진 등에 관한 특례법 제3조, 각 단지 관리규약
 - 입력값과 불러온 자료는 사용하는 브라우저에만 저장되며 서버로 보내지 않습니다. 결과는 참고용이며 법률 자문이 아닙니다. 최종 확인 책임은 관리주체에 있습니다.
 
