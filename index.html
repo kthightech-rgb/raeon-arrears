@@ -349,7 +349,7 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
   <h2>XpERP 미납 불러오기 <span class="when">매달</span></h2>
   <div class="big3" id="xpSteps">
     <div><b class="n">1</b><b>여기서 시작</b><p class="muted" style="margin:6px 0">안내 화면이 열립니다. XpERP에 이미 로그인되어 있으면 바로 가져옵니다.</p><button class="pri big" id="btnExtStart">📥 미납 불러오기</button></div>
-    <div><b class="n">2</b><b>XpHUB에서 XPERP2 열고 인증</b><p class="muted" style="margin:6px 0">평소처럼 로그인하고, 카카오 알림톡으로 온 <b>6자리</b>를 넣어 [인증]을 누르세요. XpHUB를 안 쓰면 안내 화면의 [웹 화면에서 로그인하기]를 누릅니다.</p></div>
+    <div><b class="n">2</b><b>XpHUB에서 XPERP2 열고 인증</b><p class="muted" style="margin:6px 0">XpHUB에 로그인 → 왼쪽 <b>프로그램</b> → <b>XPERP2</b>. 크롬이 열리면 카카오 알림톡으로 온 <b>6자리</b>를 넣어 [인증]을 누르세요.</p></div>
     <div><b class="n">3</b><b>자동으로 들어옴</b><p class="muted" style="margin:6px 0">조회와 검산이 끝나면 이 화면으로 돌아옵니다. 성명·주민번호·계좌는 가져오지 않습니다.</p></div>
   </div>
   <div id="extMsg"></div>
@@ -575,13 +575,14 @@ function refresh1() { const ok = S.apt.a_name && unfmt(S.apt.a_hh) > 0; $('go2')
 $('go2').addEventListener('click', () => go(2));
 
 /* ===== ② XpERP 불러오기: 크롬 확장 프로그램(chrome-extension/)이 조회해 아래 message로 넘긴다 ===== */
-const EXT_LATEST = '1.2.0', extVer = () => document.documentElement.dataset.raeonExt || ''; // 확장 프로그램이 설치돼 있으면 버전을 적어 둔다
+const EXT_LATEST = '1.2.1', EXT_MIN = '1.2.0', extVer = () => document.documentElement.dataset.raeonExt || ''; // 확장 프로그램이 설치돼 있으면 버전을 적어 둔다
 const verNum = v => v.split('.').reduce((n, x) => n * 1000 + (+x || 0), 0);
 function renderExt() {
-  const v = extVer(), old = v && verNum(v) < verNum(EXT_LATEST), ok = !!v && !old;
+  const v = extVer(), old = v && verNum(v) < verNum(EXT_MIN), ok = !!v && !old; // EXT_MIN 이상이면 새 버전이 아니어도 그대로 쓸 수 있다
   $('extCard').classList.toggle('on', ok); $('extIc').textContent = ok ? '✔' : '!';
   $('extPill').textContent = ok ? '확장 프로그램 설치됨' : old ? '확장 프로그램 새 버전이 있습니다' : '확장 프로그램 설치 필요';
   $('extSub').textContent = ok ? `다시 설치하지 않아도 됩니다. (버전 ${v})` : old ? `지금 ${v} → 새 버전 ${EXT_LATEST}. 받은 파일을 기존 폴더에 덮어쓰고 확장 프로그램 화면에서 ↻를 누르세요.` : '아래 1·2·3을 한 번만 하면 다음 달부터는 버튼만 누르면 됩니다.';
+  if (ok && verNum(v) < verNum(EXT_LATEST)) $('extSub').innerHTML = `그대로 쓰셔도 됩니다. (버전 ${esc(v)}) 접속 안내가 자세해진 ${EXT_LATEST}로 바꾸려면 <a href="chrome-extension/raeon-arrears-chrome.zip" download>새 파일</a>을 받아 <a href="guide.html#upd" target="_blank" rel="noopener">이렇게 바꾸세요</a>.`;
   $('extSetup').classList.toggle('hidden', ok); $('btnExtStart').disabled = !v;
 }
 new MutationObserver(renderExt).observe(document.documentElement, { attributes: true, attributeFilter: ['data-raeon-ext'] }); renderExt();

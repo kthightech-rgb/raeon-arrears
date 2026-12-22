@@ -21,14 +21,8 @@ async function start() {
   /* 없으면 안내 화면을 띄우고 기다린다. XpHUB로 로그인해 XpERP가 크롬에 열리면 xperp.js가 알아서 시작한다. */
   const w = (await waitTabs())[0]; if (w) await show(w); else await chrome.tabs.create({ url: WAIT });
 }
-async function web() {
-  const { host } = await chrome.storage.local.get('host');
-  await chrome.tabs.create({ url: `https://${host || 'ags2'}.xperp.co.kr/` });
-}
-
 async function deliver(data) {
   await disarm(); for (const w of await waitTabs()) await chrome.tabs.remove(w.id).catch(() => { });
-  const m = String(data.host || '').match(/^([a-z0-9-]+)\.xperp\.co\.kr$/); if (m) await chrome.storage.local.set({ host: m[1] });
   await chrome.storage.session.set({ pending: { at: Date.now(), data } });
   const tab = (await chrome.tabs.query({ url: APP_TABS })).sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
   if (!tab) { await chrome.tabs.create({ url: APP }); return; }
@@ -50,7 +44,6 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   (async () => {
     if (m.t === 'armed' && (isXp || isWait)) return { armed: await armed() };
     if (m.t === 'cancel' && (isXp || isWait)) { await disarm(); return { ok: true }; }
-    if (m.t === 'web' && isWait) { await web(); return { ok: true }; }
     if (m.t === 'data' && isXp) { await deliver(m.data); return { ok: true }; }
     if (m.t === 'start' && isApp) { await start(); return { ok: true }; }
     if (m.t === 'take' && isApp) { const { pending } = await chrome.storage.session.get('pending'); await chrome.storage.session.remove('pending'); return { data: pending && Date.now() - pending.at < 5 * 60e3 ? pending.data : null }; }
