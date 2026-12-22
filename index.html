@@ -190,10 +190,6 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
   .loadstate span { color:var(--sub); font-size:15px; }
   .loadstate.done { background:#e9f7ef; border:2px solid #1e8e3e; }
   .loadstate.wait { background:#fff8e6; border:2px dashed #e0b84a; }
-  .xfer { display:flex; gap:12px; align-items:center; flex-wrap:wrap; background:#eef4ff; border:1px solid #b9cdf3; border-radius:12px; padding:12px 16px; margin:0 0 10px; font-size:15px; }
-  .xfer button { font-size:15px; font-weight:700; padding:10px 16px; border-radius:10px; border:0; background:#1d4e9e; color:#fff; cursor:pointer; }
-  .xfer .muted { font-size:14px; }
-  .xfer:empty { display:none; }
   .loadstate.flash { animation: lsflash 1.2s ease 2; }
   @keyframes lsflash { 50% { box-shadow:0 0 0 6px rgba(30,142,62,.35); } }
   /* ===== v0.6 화면 윤곽·정렬 ===== */
@@ -304,12 +300,6 @@ td.law { color:var(--sub); font-size:13.5px; white-space:nowrap; }
   <div id="extMsg"></div>
   <div id="loadState" class="loadstate wait"></div>
   <div id="loadMsg"></div>
-  <details style="margin-top:6px" id="asideBox"><summary>다른 방법: Aside AI에게 시키기</summary>
-    <p style="margin:8px 0"><button id="btnAskCopy">📋 Aside 문구 복사</button> → Aside에서 <b>Ctrl+E</b> → <b>Ctrl+V</b> → <b>Enter</b> → 인증번호 6자리 입력 → "다 됐습니다"가 나오면 이 창으로 돌아오기</p>
-    <div id="xferBox" class="xfer"></div>
-    <p style="margin:8px 0 0"><b>처음 한 번: 스킬 설치</b></p>
-    <ol style="margin:4px 0 8px;padding-left:22px;line-height:1.8"><li><a href="aside-skill/raeon-arrears-load.zip" download>스킬 파일(zip)</a>을 내려받아 압축을 풉니다.</li><li>Aside에서 <b>Settings › Capabilities › Skills › Import</b>를 누르고 <b>raeon-arrears-load</b> 폴더를 고릅니다.</li></ol>
-  </details>
   <details style="margin-top:6px"><summary>백업 파일로 불러오기</summary>
     <div class="btns"><button id="btnJsonFile">래온 백업(JSON) 열기</button><input type="file" id="jsonFile" accept=".json" class="hidden"></div>
   </details>
@@ -538,13 +528,11 @@ new MutationObserver(renderExt).observe(document.documentElement, { attributes: 
 $('btnExtStart').addEventListener('click', () => { window.postMessage({ raeonExt: 'start' }, location.origin); $('extMsg').innerHTML = '<div class="alert info">XpHUB에서 <b>XPERP2</b>를 열고 인증번호를 넣으세요. 끝나면 이 화면에 자료가 들어옵니다.</div>'; });
 $('btnExtUrl').addEventListener('click', async () => { try { await navigator.clipboard.writeText(/Edg\//.test(navigator.userAgent) ? 'edge://extensions' : 'chrome://extensions'); $('btnExtUrl').textContent = '✔ 복사됨 · 새 탭 주소창에 붙여넣기'; } catch (e) { } });
 window.addEventListener('message', e => { if (!/^https:\/\/ags\d*\.xperp\.co\.kr$/.test(e.origin)) return; if (e.data && e.data.raeon === 'arrears' && e.data.data) { try { loadData(e.data.data, 'XpERP 자동 불러오기'); go(2); window.focus(); } catch (err) { $('loadMsg').innerHTML = `<div class="alert err">${esc(err.message)}</div>`; } } });
-function fromHash() { const m = location.hash.match(/#raeon=([\w-]+)/); if (!m) return; try { const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/'); const json = decodeURIComponent(escape(atob(b64))); history.replaceState(null, '', location.pathname + location.search); setTimeout(() => { loadData(JSON.parse(json), 'Aside · XpERP'); go(3); }, 0); } catch (e) { setTimeout(() => $('loadMsg').innerHTML = `<div class="alert err">XpERP 자료를 읽지 못했습니다: ${esc(e.message)}</div>`, 0); } }
-fromHash(); window.addEventListener('hashchange', fromHash);
 
 function loadData(d, srcName) {
   if (!d || !Array.isArray(d.rows)) throw new Error('rows 항목이 없습니다. 래온 자료 형식인지 확인하세요.');
   d.rows = d.rows.filter(r => r.target && r.ym).map(r => ({ target: String(r.target).replace(/\s/g, ''), ym: String(r.ym).replace('-', '.'), charge: +r.charge || 0, late: +r.late || 0 }));
-  sessionStorage.removeItem(WAIT_KEY); $('extMsg').innerHTML = ''; S.data = d; S.loadedFrom = srcName; S.loadedAt = Date.now(); setTimeout(() => { const b = $('loadState'); if (b) { b.classList.add('flash'); } }, 50);
+  $('extMsg').innerHTML = ''; S.data = d; S.loadedFrom = srcName; S.loadedAt = Date.now(); setTimeout(() => { const b = $('loadState'); if (b) { b.classList.add('flash'); } }, 50);
   if (d.lateRule && d.lateRule.rate && !S.rule.lateRate) S.rule.lateRate = String(d.lateRule.rate);
   if (d.apt && !S.apt.a_name) { S.apt.a_name = d.apt; $('a_name').value = d.apt; }
   const A = analyze();
@@ -552,52 +540,15 @@ function loadData(d, srcName) {
   S.trend = S.trend.filter(x => x.checked !== t.checked).concat([t]).sort((a, b) => a.checked < b.checked ? -1 : 1);
   saveS(); loadRule(); renderAll();
 }
-function otherBrowser() { const b = (navigator.userAgentData && navigator.userAgentData.brands || []).map(x => x.brand).join(' '); return /Microsoft Edge/.test(b) || /Edg\//.test(navigator.userAgent) ? '엣지(Edge)' : /Google Chrome/.test(b) ? '크롬(Chrome)' : /Whale/.test(navigator.userAgent) ? '웨일' : ''; }
 function loadBadge() {
   const st = document.querySelector('nav.stepper .st[data-step="2"] small'); const d = S.data;
   const when = S.loadedAt ? new Date(S.loadedAt) : null, ts = when ? `${when.getMonth() + 1}.${when.getDate()}. ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}` : (d && d.checked) || '';
   if (st) st.innerHTML = d ? `<span style="color:#1e8e3e;font-weight:700">✅ 불러옴 ${esc(ts.split(' ')[0])}</span>` : '<span style="color:#b26a00;font-weight:700">⬜ 아직 안 불러옴</span>';
   const box = $('loadState'); if (!box) return;
-  if (waiting()) { box.className = 'loadstate wait'; box.innerHTML = `<div class="ic">⏳</div><div><b>Aside가 불러오기를 기다리는 중</b><br><span>${otherBrowser() ? 'Aside가 다 됐다고 하면 이 창을 한 번 누르세요. 자동으로 들어옵니다. 안 들어오면 아래 <b>[📥 Aside 자료 받기]</b>를 누르세요.' : 'Aside가 조회를 마치면 이 화면이 자동으로 바뀝니다.'}</span></div>`; renderXfer(); return; }
   box.className = 'loadstate ' + (d ? 'done' : 'wait');
   box.innerHTML = d ? `<div class="ic">✅</div><div><b>불러오기 완료</b> · ${esc(ts)}<br><span>기준일 ${esc(d.checked || '-')} · 체납 ${new Set(d.rows.map(r => r.target)).size}세대 · 아래 검산 결과를 확인하고 <b>[다음 → 미납현황]</b>을 누르세요</span></div>`
     : '<div class="ic">⬜</div><div><b>아직 불러온 자료가 없습니다</b><br><span>자료가 들어오면 이 칸이 초록색 ✅로 바뀝니다.</span></div>';
-  renderXfer();
 }
-function renderXfer() {
-  const x = $('xferBox'); if (!x) return;
-  if (waiting() || (!otherBrowser() && !extVer())) $('asideBox').open = true; // Aside 안에서는 스킬이 아래 버튼을 눌러야 하므로 펼쳐 둔다
-  if (otherBrowser()) x.innerHTML = '<button id="btnXferIn">📥 Aside 자료 받기</button><span class="muted">자동으로 들어오지 않을 때만 누르세요.</span>';
-  else x.innerHTML = S.data ? '<button id="btnXferOut">📋 내 PC 앱으로 보내기</button><span class="muted">크롬·엣지에서 쓰는 래온 앱으로 옮기려면 이 버튼을 누르고 그 창으로 돌아가세요.</span>' : '';
-}
-/* 「Aside 문구 복사」를 누른 뒤 1시간 동안만, 이 창으로 돌아올 때 클립보드에 래온 자료가 있는지 본다. 받으면 클립보드를 비운다. */
-const ASK = '우리 아파트 체납 불러와줘', WAIT_KEY = 'raeon_arrears_wait';
-const waiting = () => Date.now() - (+sessionStorage.getItem(WAIT_KEY) || 0) < 36e5;
-let taking = false;
-async function autoTake() {
-  if (taking || !waiting() || !otherBrowser() || !document.hasFocus()) return; taking = true;
-  try {
-    const p = await navigator.permissions.query({ name: 'clipboard-read' }); if (p.state !== 'granted') return;
-    const t = await navigator.clipboard.readText(); if (!/^\s*RAEON:/.test(t)) return;
-    await takeXfer(t);
-  } catch (e) { } finally { taking = false; }
-}
-async function takeXfer(t) {
-  try { loadData(xferParse(t), 'Aside'); } catch (err) { go(2); $('loadMsg').innerHTML = `<div class="alert err">${esc(err.message)}</div>`; return; }
-  sessionStorage.removeItem(WAIT_KEY); loadBadge(); go(/검산 불일치/.test($('loadMsg').textContent) ? 2 : 3);
-  try { await navigator.clipboard.writeText(''); } catch (e) { }
-}
-window.addEventListener('focus', () => setTimeout(autoTake, 150));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(autoTake, 150); });
-function xferCode() { return 'RAEON:' + btoa(unescape(encodeURIComponent(JSON.stringify(S.data)))); }
-function xferParse(t) { t = String(t || '').trim(); let m = t.match(/RAEON:([A-Za-z0-9+/=]+)/); if (m) return JSON.parse(decodeURIComponent(escape(atob(m[1])))); m = t.match(/#raeon=([\w-]+)/); if (m) return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); throw new Error('복사된 래온 자료가 없습니다. Aside 쪽에서 [📋 내 PC 앱으로 보내기]를 먼저 누르세요.'); }
-document.addEventListener('click', async e => {
-  const tg = e.target.closest && e.target.closest('button'); if (!tg) return;
-  if (tg.id === 'btnXferOut') { const c = xferCode(); let ok = false; try { await navigator.clipboard.writeText(c); ok = true; } catch (_) { const ta = document.createElement('textarea'); ta.value = c; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); }
-    tg.textContent = ok ? '✅ 복사됨 · 이제 래온 앱 창으로 돌아가세요' : '복사 실패 · 다시 눌러 주세요'; setTimeout(() => renderXfer(), 6000); }
-  if (tg.id === 'btnXferIn') { let t = ''; try { t = await navigator.clipboard.readText(); } catch (_) {} if (!/RAEON:|#raeon=/.test(t)) t = prompt('Aside에서 복사한 래온 자료를 여기에 붙여넣으세요 (Ctrl+V 후 확인)') || '';
-    await takeXfer(t); }
-});
 function showCheck() {
   loadBadge();
   const d = S.data; if (!d) { $('loadMsg').innerHTML = ''; $('go3').disabled = true; return; }
@@ -626,14 +577,6 @@ $('xlsFile').addEventListener('change', async e => {
   } catch (err) { $('loadMsg').innerHTML = `<div class="alert err">엑셀 판독 실패: ${esc(err.message)}</div>`; }
 });
 
-$('btnAskCopy').addEventListener('click', async () => {
-  let ok = false; try { await navigator.clipboard.writeText(ASK); ok = true; } catch (e) { }
-  $('btnAskCopy').textContent = ok ? '✔ 복사됨 · Aside에서 Ctrl+E → Ctrl+V → Enter' : `복사 실패 · Aside에 "${ASK}"라고 입력하세요`;
-  setTimeout(() => $('btnAskCopy').textContent = '📋 Aside 문구 복사', 8000);
-  sessionStorage.setItem(WAIT_KEY, Date.now()); loadBadge();
-  /* 돌아왔을 때 자동으로 받을 수 있게, 지금(버튼을 누른 순간) 클립보드 읽기 권한을 받아 둔다 */
-  if (ok && otherBrowser()) { try { await navigator.clipboard.readText(); } catch (e) { } }
-});
 /* ===== ② 관리규약 판독 ===== */
 const drop = $('drop');
 drop.addEventListener('click', () => $('bylawFile').click());
